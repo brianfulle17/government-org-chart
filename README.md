@@ -21,6 +21,8 @@ around the selected date.
 | `api/news.js` | Vercel function: `/api/news?name=…&date=YYYY-MM-DD`, merging the Guardian (1999+) and GDELT (2017+). Needs env var `GUARDIAN_API_KEY` |
 | `scripts/build_data.py` | Rebuilds `data.json` from unitedstates/congress-legislators |
 | `scripts/build_votes.py` | Rebuilds vote files from Voteview CSVs |
+| `public/exec.json` | Executive branch agencies (Federal Register), rebuilt by `scripts/build_exec.py` |
+| `api/officials.js` | Vercel function: Senate-confirmed officials of the current Congress (Congress.gov), attached to agencies on the page |
 | `scripts/roster.json` | Hand-kept: current Cabinet, leadership titles, Supreme Court history |
 | `scripts/refresh.sh` | Runs both builds; the GitHub Action runs it every Monday |
 
