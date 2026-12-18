@@ -41,11 +41,13 @@ async function bills(kind, id, key, from, to) {
   return { status: 'ok', total, items: out };
 }
 
+const PROCEDURAL = /^(CLOTURE MOTION|VOTE ON|C-SPAN|QUORUM CALL|EXECUTIVE CALENDAR|EXECUTIVE SESSION|LEGISLATIVE SESSION|MORNING BUSINESS|ADJOURNMENT|RECESS|ORDERS? FOR|ORDER OF BUSINESS|UNANIMOUS CONSENT|SIGNING AUTHORITY|AUTHORITY FOR COMMITTEES|APPOINTMENT|RESERVATION OF LEADER TIME|CONCLUSION OF|PRAYER|PLEDGE OF ALLEGIANCE|MEASURE(S)? (PLACED|READ|REFERRED)|ENROLLED BILL|ADDITIONAL COSPONSORS|STATEMENTS ON INTRODUCED|SUBMITTED RESOLUTIONS|INTRODUCTION OF BILLS|AMENDMENTS SUBMITTED|NOTICES OF HEARINGS|DAILY DIGEST|PRIVILEGES OF THE FLOOR|EXECUTIVE REPORTS|NOMINATIONS|CONFIRMATIONS|WITHDRAWAL|MESSAGES? FROM)/i;
+
 async function speeches(last, chamber, key, from, to) {
   const collection = from >= '1994-01-01' ? 'crec' : 'crecb';
   const body = {
     query: `collection:${collection} member:${last.replace(/[^A-Za-z' -]/g, '')} publishdate:range(${from},${to})`,
-    pageSize: 25, offsetMark: '*', sorts: [{ field: 'publishdate', sortOrder: 'ASC' }],
+    pageSize: 100, offsetMark: '*', sorts: [{ field: 'publishdate', sortOrder: 'ASC' }],
   };
   const r = await fetch(`https://api.govinfo.gov/search?api_key=${key}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
@@ -56,6 +58,8 @@ async function speeches(last, chamber, key, from, to) {
     section: /-Pg(S|H|E|D)/.exec(x.granuleId || '')?.[1] || '',
     url: x.packageId && x.granuleId ? `https://www.govinfo.gov/app/details/${x.packageId}/${x.granuleId}` : x.resultLink,
   }))
+  // Drop procedural entries that list members without them speaking (signers, vote tallies, schedules).
+  .filter(x => !PROCEDURAL.test(x.title))
   // Keep the member's own chamber plus Extensions of Remarks (House members' inserted statements).
   .filter(x => !x.section || x.section === 'D' ? true : chamber === 'senate' ? x.section === 'S' : x.section !== 'S');
   return { status: 'ok', total: j.count ?? items.length, items };
@@ -80,7 +84,7 @@ export default async function handler(req, res) {
     bills('cosponsored', id, key, billFrom, billTo),
     speeches(last, chamber, key, recFrom, recTo),
   ]);
-  const val = s => s.status === 'fulfilled' ? s.value : { status: 'unreachable', items: [] };
+  const val = s => s.status === 'fulfilled' ? s.value : { status: `unreachable (${String(s.reason?.name || s.reason).slice(0, 60)})`, items: [] };
   const out = {
     windows: { bills: [billFrom, billTo], record: [recFrom, recTo] },
     sources: { bills: val(sp).status, record: val(rec).status },
