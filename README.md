@@ -17,6 +17,7 @@ around the selected date.
 | `public/index.html` | The whole front end (Three.js from a CDN, no build step) |
 | `public/data.json` | Members since 1973, presidents, justices, committees, Cabinet |
 | `public/votes/{93..119}.json` | Per-Congress roll-call stats from Voteview |
+| `api/activity.js` | Vercel function: `/api/activity?id=…&last=…&chamber=…&date=…` — bills sponsored/cosponsored (Congress.gov) and Congressional Record remarks (GovInfo). Needs env var `DATA_GOV_API_KEY` |
 | `api/news.js` | Vercel function: `/api/news?name=…&date=YYYY-MM-DD`, merging the Guardian (1999+) and GDELT (2017+). Needs env var `GUARDIAN_API_KEY` |
 | `scripts/build_data.py` | Rebuilds `data.json` from unitedstates/congress-legislators |
 | `scripts/build_votes.py` | Rebuilds vote files from Voteview CSVs |

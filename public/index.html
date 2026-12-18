@@ -132,6 +132,7 @@ aside li:first-child{border-top:0}
 a.brk{display:flex;flex-direction:column;gap:2px;padding:10px 0;color:inherit;text-decoration:none;font-size:14px}
 a.brk small{color:var(--mute);font-size:12px}a.brk:hover b{text-decoration:underline}
 svg.strip{display:block;margin-top:4px}
+aside details{margin-top:8px}aside summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0;min-height:40px}
 @media(max-width:720px){aside{top:auto;height:58vh;right:8px;left:8px;bottom:8px;width:auto}#legend{display:none}.brand p{display:none}}
 </style>
 <aside id="panel" aria-live="polite">
@@ -403,6 +404,34 @@ async function fillNews(id,key,name){
   if(!j.articles.length){el.innerHTML=`<p class="note" style="margin-top:0">${ok.length?`No coverage of “${esc(name)}” found from ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))} in ${esc(ok.join(', '))}.`:'No news source answered for this date.'}${why?` <br>${esc(why)}`:''}</p>`;return}
   el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(a.date?fmt(a.date):'')}${a.mention==='body'?' · mentioned in passing':''}</small></a></li>`).join('')}</ul><p class="note">Articles naming “${esc(name)}”, ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, from ${esc(ok.join(', '))}. Matching is by name, so a shared name can pull in someone else.${why?`<br>Not included: ${esc(why)}`:''}</p>`;
 }
+// ---------- official activity (served by /api/activity on the hosted site) ----------
+const ACT=new Map();let actSeq=0;
+function activitySection(p){
+  const id='act'+(++actSeq),key=p.id+'|'+DATE;
+  setTimeout(()=>fillActivity(id,key,p),0);
+  return `<h3>What they did · around ${esc(fmt(DATE))}</h3><div id="${id}"><p class="note" style="margin-top:0">Checking bills and the Congressional Record…</p></div>`;
+}
+async function fillActivity(id,key,p){
+  if(!ACT.has(key))ACT.set(key,fetch(`/api/activity?${new URLSearchParams({id:p.id,last:p.ln,chamber:p.ch,date:DATE})}`).then(r=>r.json()).catch(()=>({error:1})));
+  const j=await ACT.get(key);if(j.error)ACT.delete(key);
+  const el=document.getElementById(id);if(!el)return;
+  if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${/claude/.test(location.hostname)?'Bills and floor remarks load on the hosted site.':'Official records are unavailable right now.'}</p>`;return}
+  if(j.sources.bills==='no key'){el.innerHTML='<p class="note" style="margin-top:0">Official records aren’t connected yet (missing DATA_GOV_API_KEY).</p>';return}
+  const bill=b=>`<li><a class="brk" href="${esc(b.url||'#')}" target="_blank" rel="noopener"><span><b>${esc(b.label)}</b> · ${esc(b.title)}</span><small>Introduced ${esc(fmt(b.date))}${b.area?' · '+esc(b.area):''}${b.action?' · Latest: '+esc(b.action.slice(0,90)):''}</small></a></li>`;
+  let h='';
+  const w=j.windows.bills;
+  h+=`<p class="note" style="margin-top:0">Bills ${esc(fmt(w[0]))} to ${esc(fmt(w[1]))}</p>`;
+  if(j.sources.bills!=='ok')h+=`<p class="note">Bills unavailable (${esc(j.sources.bills)}).</p>`;
+  else{
+    h+=j.sponsored.length?`<ul>${j.sponsored.slice(0,8).map(bill).join('')}</ul>${j.sponsored.length>8?`<p class="note">…and ${j.sponsored.length-8} more sponsored.</p>`:''}`:'<p>Sponsored no bills in this window.</p>';
+    if(j.cosponsored.length)h+=`<details><summary>Cosponsored ${j.cosponsored.length} bill${j.cosponsored.length>1?'s':''}</summary><ul>${j.cosponsored.slice(0,25).map(bill).join('')}</ul></details>`;
+  }
+  const r=j.windows.record;
+  h+=`<p class="note">Spoke in the Congressional Record, ${esc(fmt(r[0]))} to ${esc(fmt(r[1]))}</p>`;
+  if(j.sources.record!=='ok')h+=`<p class="note">Congressional Record unavailable (${esc(j.sources.record)}).</p>`;
+  else h+=j.record.length?`<ul>${j.record.slice(0,10).map(x=>`<li><a class="brk" href="${esc(x.url)}" target="_blank" rel="noopener"><span><b>${esc(x.title)}</b></span><small>${esc(fmt(x.date))} · ${({S:'Senate floor',H:'House floor',E:'Extension of remarks',D:'Daily digest'})[x.section]||'Congressional Record'}</small></a></li>`).join('')}</ul><p class="note">Matched by last name in GovInfo's speaker index, so a colleague with the same surname can appear.</p>`:'<p>No floor remarks recorded in this window.</p>';
+  el.innerHTML=h;
+}
 function panel(n){
   let top='',body='';
   if(n.kind==='person'){
@@ -412,6 +441,7 @@ function panel(n){
     if(p.partial)body+=`<p class="note">Served only part of this ${ord(congressOf(DATE))} Congress (a mid-term change). The source doesn't record the exact switch date, so this seat shows two people.</p>`;
     body+=`<h3>What they do</h3><p>${p.live&&p.role?esc(p.role)+'. ':''}${p.ch==='senate'?'Votes on all legislation, confirms presidential nominees and ratifies treaties.':'Votes on all legislation; the House originates spending and tax bills.'}</p>`;
     body+=voteSection(p);
+    body+=activitySection(p);
     body+=newsSection(p.n);
     if(p.live){
       body+=`<h3>Committees (${p.c.length})</h3><ul>${p.c.map(([cid,t])=>{const c=committees.get(cid);return c?row('c-'+cid,c.n,t||'Member'):''}).join('')||'<li><p>No committee assignments listed.</p></li>'}</ul>`;
