@@ -252,7 +252,7 @@ fetch('/api/officials').then(r=>r.ok?r.json():null).then(j=>{if(!j?.officials?.l
 function prettyAgency(n,parentName){
   let s=n;
   if(parentName){const short=parentName.replace(/ Department$/,'');s=s.replace(new RegExp(',\\s*'+short.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'( Department)?$'),'')}
-  s=s.replace(/^(Treasury|Interior) Department$/,'Department of the $1').replace(/^(.+) Department$/,'Department of $1').replace(/^(.+?) (Bureau|Office|Agency|Service)$/,(m,a,b)=>/^(Office|Bureau)$/.test(b)&&!/ of /.test(a)?`${b} of ${a}`:m);
+  s=s.replace(/^(Treasury|Interior|Army|Navy|Air Force) Department$/,'Department of the $1').replace(/^(.+) Department$/,'Department of $1').replace(/^(.+?) (Bureau|Office|Agency|Service)$/,(m,a,b)=>/^(Office|Bureau)$/.test(b)&&!/ of /.test(a)?`${b} of ${a}`:m);
   s=s.replace(/^(.+), Office of (the )?(.+)$/,'Office of $2$3 $1').replace(/^Department of Defense$/,'Department of Defense (War)');
   return s.replace(/\s+/g,' ').trim();
 }
@@ -263,7 +263,7 @@ const ALIAS={'Food and Drug Administration':['Food and Drugs'],'Internal Revenue
   'Comptroller of the Currency':['Comptroller of the Currency'],'Federal Reserve System':['Federal Reserve System'],'Engraving and Printing Bureau':['Bureau of Engraving and Printing'],
   'United States Mint':['Mint'],'Alcohol, Tobacco, Firearms, and Explosives Bureau':['Alcohol, Tobacco, Firearms, and Explosives'],'Prisons Bureau':['Bureau of Prisons'],
   'Federal Bureau of Investigation':['Federal Bureau of Investigation'],'National Institutes of Health':['National Institutes of Health'],'Patent and Trademark Office':['Patent and Trademark Office','Intellectual Property'],
-  'National Oceanic and Atmospheric Administration':['Oceans and Atmosphere','National Oceanic and Atmospheric Administration'],'Fish and Wildlife Service':['Fish and Wildlife Service'],'Land Management Bureau':['Bureau of Land Management']};
+  'National Oceanic and Atmospheric Administration':['Oceans and Atmosphere','National Oceanic and Atmospheric Administration'],'Fish and Wildlife Service':['Fish and Wildlife Service'],'Land Management Bureau':['Bureau of Land Management'],'Army Department':['of the Army'],'Navy Department':['of the Navy'],'Air Force Department':['of the Air Force']};
 const HEAD=/^(Administrator|Director|Commissioner|Chairman|Chair|Comptroller|Archivist|Chief|President|Surgeon General|Director General|Commandant|Treasurer|Inspector General)\b/;
 function officialsByAgency(){
   if(OFFMAP||!EXEC||!OFFICIALS)return OFFMAP;
@@ -276,17 +276,26 @@ function officialsByAgency(){
     const pos=o.pos.toLowerCase(),amb=/^Ambassador|^Representative of the United States|to the United Nations/i.test(o.pos);
     let hit=amb?null:keys.find(k=>k[3].test(pos));
     // "Secretary of Labor" / "Assistant Secretary of Labor" belong to the department itself.
-    if(!hit||/^department of/.test(hit[0]||'')){const org=amb?'Department of State':o.org;const d=EXEC.agencies.find(a=>a.kind==='dept'&&org&&prettyAgency(a.n).toLowerCase().replace(' (war)','')===org.toLowerCase().replace(/^the /,''));if(d)hit=[null,d.id,d]}
+    if(!hit||/^department of/.test(hit[0]||'')){const org=(amb?'Department of State':o.org).toLowerCase().replace(/^the /,'');
+      const d=EXEC.agencies.find(a=>a.kind==='dept'&&prettyAgency(a.n).toLowerCase().replace(' (war)','')===org)
+        ||(!hit&&EXEC.agencies.find(a=>a.active&&(a.n.toLowerCase()===org||prettyAgency(a.n).toLowerCase()===org)))
+        ||(!hit&&keys.find(k=>k[3].test(org))?.[2]);
+      if(d)hit=[null,d.id,d]}
     const isHead=hit&&HEAD.test(o.pos)&&!/^(Inspector General)/.test(o.pos)&&!(hit[2].kind==='dept');
     add(hit?hit[1]:'unmatched',{...o,head:!!isHead,amb});
   }
+  // One entry per person per agency (keep the latest confirmation); only the latest head counts as head.
+  for(const [id,list] of map){
+    const latest=new Map();for(const o of list){const p=latest.get(o.n);if(!p||o.date>p.date)latest.set(o.n,o)}
+    const l=[...latest.values()],hs=l.filter(o=>o.head).sort((x,y)=>y.date.localeCompare(x.date));
+    hs.slice(1).forEach(o=>{o.head=false;o.earlier=true});map.set(id,l)}
   return OFFMAP=map;
 }
 function buildExec(exe){
   const A=EXEC.agencies,kids=new Map(),offs=officialsByAgency()||new Map(),cabBy=new Map((SNAP.cabinet||[]).map(c=>[c.n,c]));
   for(const a of A)if(a.parent)(kids.get('a'+a.parent)||kids.set('a'+a.parent,[]).get('a'+a.parent)).push(a);
   let oid=0;
-  const official=(o,parent)=>N('o-'+(++oid),o.n,'exec',parent,{kind:'official',n:o.n,t:o.pos,org:o.org,date:o.date,cite:o.cite,head:o.head});
+  const official=(o,parent)=>N('o-'+(++oid),o.n,'exec',parent,{kind:'official',n:o.n,t:o.pos,org:o.org,date:o.date,cite:o.cite,head:o.head,earlier:o.earlier});
   function agency(a,parent,parentName){
     const n=N(a.id,prettyAgency(a.n,parentName),'agency',parent,a,{size:a.kind==='dept'?2.4:a.kind?1.9:1.4});
     const cab=a.cabinet&&cabBy.get(a.cabinet);
@@ -309,6 +318,7 @@ function buildExec(exe){
   const ind=A.filter(a=>a.kind==='independent');
   const ig=N('independent','Independent agencies','group',exe,null,{sub:'Commissions, boards and other agencies outside the departments'});
   ind.filter(a=>a.active).forEach(a=>agency(a,ig));
+  const um=offs.get('unmatched')||[];if(um.length){const g=N('other-officials',`Other Senate-confirmed officials (${um.length})`,'group',exe,null,{sub:'Confirmed posts not matched to an agency above'});um.forEach(o=>official(o,g))}
   const gone=ind.filter(a=>!a.active);if(gone.length){const g=N('inactive-agencies',`Inactive or former agencies (${gone.length})`,'group',exe);gone.forEach(a=>agency(a,g))}
 }
 function agencyPanel(n){
@@ -646,6 +656,7 @@ function panel(n){
     const o=n.ref,num=/PN(\d+)/.exec(o.cite||'')?.[1],ag=n.parent?.kind==='group'?n.parent.parent:n.parent;
     top=`<div class="kicker">${esc(ag?.label||o.org)}</div><h2>${esc(o.n)}</h2><div class="chips">${chip(o.head?'Agency head':'Senate-confirmed')}${o.date?chip(`Confirmed ${fmt(o.date)}`):''}</div>`;
     body+=`<h3>Position</h3><p>${esc(o.t)}${o.org&&!o.t.includes(o.org)?`, ${esc(o.org)}`:''}</p>`;
+    if(o.earlier)body+=`<p class="note">A later nominee was confirmed to lead this agency, so this person has likely left the post.</p>`;
     body+=`<p class="note">Confirmed by the Senate in the ${esc(OFFICIALS?.label||'current Congress')}. Someone confirmed may since have left the post; acting officials and positions that don't need Senate confirmation aren't listed.</p>`;
     body+=`<div class="links">${num?link(`https://www.congress.gov/nomination/${OFFICIALS?.congress||119}th-congress/${num}`,'Nomination record','Congress.gov'):''}</div>`;
   } else if(n.kind==='exec'){
