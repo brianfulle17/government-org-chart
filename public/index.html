@@ -53,12 +53,23 @@ header>*{pointer-events:auto}
 #hits button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;color:#eef1f6;padding:10px 14px;min-height:44px;cursor:pointer}
 #hits button:hover,#hits button:focus{background:#22304a;outline:none}
 #hits small{color:#8f9bb0}
-nav#crumbs{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 32px)}
+nav#crumbs{position:fixed;left:212px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 32px)}
 nav#crumbs button{background:#161f30;border:1px solid #2c3850;color:#dfe6f2;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
 nav#crumbs button:last-child{background:var(--acc);border-color:var(--acc);color:#062a25;font-weight:700}
 nav#crumbs button:focus-visible{outline:2px solid #fff}
-#legend{position:fixed;left:16px;bottom:70px;pointer-events:none;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#a9b4c6}
+#legend{position:fixed;left:212px;bottom:70px;pointer-events:none;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#a9b4c6}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sibs{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.sibs button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:13px;font-weight:600}
+.sibs button:last-child{text-align:right}.sibs span{flex:none}
+#dock{position:fixed;left:16px;bottom:16px;width:184px;display:flex;flex-direction:column;gap:8px}
+#mini{width:184px;height:184px;border-radius:12px;background:#121a29e6;border:1px solid #2c3850;cursor:crosshair;display:block}
+#nav3d{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#nav3d button{min-height:38px;border-radius:8px;border:1px solid #2c3850;background:#161f30;color:#eef1f6;font-weight:700;font-size:14px;cursor:pointer;padding:0}
+#nav3d button:hover{background:#22304a}#nav3d button:focus-visible{outline:2px solid var(--acc)}
+#nav3d button[data-a=up]{grid-column:span 2;background:#35c2b0;border-color:#35c2b0;color:#062a25}
+#keys{position:absolute;bottom:0;left:196px;width:260px;background:#161f30;border:1px solid #2c3850;border-radius:10px;padding:10px 12px;font-size:13px;color:#cfd7e6}
+@media(max-width:720px){#dock{width:auto;right:8px;bottom:auto;top:178px;flex-direction:row;align-items:flex-start}#mini{width:96px;height:96px}#nav3d{grid-template-columns:repeat(6,minmax(0,1fr));flex:1}#nav3d button{min-height:36px;font-size:13px}#nav3d [data-a=help],#nav3d [data-a=frame],#nav3d [data-a=home]{display:none}nav#crumbs{left:8px}}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#a9b4c6;font-size:15px;pointer-events:none}
 </style>
 <header>
@@ -88,6 +99,23 @@ nav#crumbs button:focus-visible{outline:2px solid #fff}
   <span><i style="background:var(--leg);border-radius:2px"></i>Committee</span>
 </div>
 <nav id="crumbs" aria-label="Location"></nav>
+<div id="dock">
+  <canvas id="mini" aria-label="Overview map: click to jump"></canvas>
+  <div id="nav3d" role="toolbar" aria-label="View controls">
+    <button data-a="up" title="Up a level (Esc)">↑ Up</button>
+    <button data-a="prev" title="Previous sibling ( [ )">‹</button>
+    <button data-a="next" title="Next sibling ( ] )">›</button>
+    <button data-a="left" title="Turn left (←)">⟲</button>
+    <button data-a="right" title="Turn right (→)">⟳</button>
+    <button data-a="zin" title="Zoom in (+)">+</button>
+    <button data-a="zout" title="Zoom out (−)">−</button>
+    <button data-a="top" title="View from above (T)">Top</button>
+    <button data-a="frame" title="Re-centre on selection (F)">Fit</button>
+    <button data-a="home" title="Whole government (H)">Home</button>
+    <button data-a="help" title="Keyboard shortcuts">?</button>
+  </div>
+  <div id="keys" hidden><b>Keys</b> Esc up a level · Enter first child · [ ] previous/next · ← → turn · ↑ ↓ tilt · + − zoom · T top view · F re-centre · H home. Mouse: drag to turn, right-drag to slide, scroll to zoom toward the pointer.</div>
+</div>
 <div id="load">Loading 50 years of government…</div>
 
 <style>
@@ -204,7 +232,8 @@ scene.background=new THREE.Color(0x0e1420);
 scene.fog=new THREE.FogExp2(0x0e1420,0.0004);
 const camera=new THREE.PerspectiveCamera(50,1,0.5,8000);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=0.08;controls.maxDistance=5000;
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.maxDistance=5000;controls.minDistance=8;
+controls.maxPolarAngle=Math.PI*0.47;controls.minPolarAngle=0.02;controls.rotateSpeed=0.55;controls.zoomToCursor=true;controls.screenSpacePanning=false;
 scene.add(new THREE.HemisphereLight(0xdfe8ff,0x1b2235,1.1));
 const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(300,600,200);scene.add(sun);
 const sphere=new THREE.SphereGeometry(1,24,16), octa=new THREE.OctahedronGeometry(1.25,0);
@@ -214,7 +243,7 @@ const links=new THREE.Group();scene.add(links);
 let world=new THREE.Group();scene.add(world);
 
 // ---------- tree for a date ----------
-let nodes=new Map(),people=new Map(),pickables=[],root,SNAP;
+let nodes=new Map(),people=new Map(),pickables=[],root,SNAP,meshOf=new Map(),INST=null,EDGES=null;
 function N(id,label,kind,parent,ref,extra){const n={id,label,kind,parent,children:[],ref,size:{root:5,branch:4,body:3.2,group:2.2,state:1.6,committee:1.5,person:1,exec:1.3,justice:1.3}[kind],...extra};nodes.set(id,n);if(parent)parent.children.push(n);return n}
 const branchOf=n=>{while(n.parent&&n.parent!==root)n=n.parent;return n.id};
 const nameOf=n=>n.kind==='person'?n.ref.n:n.label;
@@ -238,7 +267,7 @@ function build(iso){
   SNAP=snapshot(iso);
   scene.remove(world);world.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry&&o.geometry!==sphere&&o.geometry!==octa)o.geometry.dispose()});
   world=new THREE.Group();scene.add(world);
-  nodes=new Map();people=new Map(SNAP.members.map(m=>[m.id,m]));pickables=[];
+  nodes=new Map();people=new Map(SNAP.members.map(m=>[m.id,m]));pickables=[];meshOf=new Map();INST=null;EDGES=null;
   root=N('gov','United States Government','root');
   const leg=N('legislative','Legislative branch','branch',root,null,{sub:'Congress'});
   const exe=N('executive','Executive branch','branch',root,null,{sub:'President and Cabinet'});
@@ -265,21 +294,21 @@ function build(iso){
     if(n.kind==='person')continue;
     let col=KIND_COLOR[n.kind];if(n.kind==='branch')col=BRANCH_COLOR[n.id];if(n.kind==='exec'&&n.ref.p)col=PC[n.ref.p];
     const m=new THREE.Mesh(n.kind==='committee'?octa:sphere,new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.1,emissive:col,emissiveIntensity:n.kind==='root'||n.kind==='branch'?.35:.12}));
-    m.position.copy(n.pos);m.scale.setScalar(n.size);m.userData.node=n;world.add(m);pickables.push(m);
+    m.material.transparent=true;m.position.copy(n.pos);m.scale.setScalar(n.size);m.userData.node=n;world.add(m);pickables.push(m);meshOf.set(n.id,m);
   }
   const plist=[...nodes.values()].filter(n=>n.kind==='person');
   if(plist.length){const inst=new THREE.InstancedMesh(sphere,new THREE.MeshStandardMaterial({roughness:.4,metalness:.05}),plist.length);
     const M4=new THREE.Matrix4(),C=new THREE.Color(),q=new THREE.Quaternion();
     plist.forEach((n,i)=>{const s=n.ref.live&&n.ref.role?1.6:n.ref.partial?.7:1;n.size=s;M4.compose(n.pos,q,new THREE.Vector3(s,s,s));inst.setMatrixAt(i,M4);inst.setColorAt(i,C.setHex(PC[n.ref.p]))});
-    inst.userData.list=plist;world.add(inst);pickables.push(inst)}
+    inst.userData.list=plist;world.add(inst);pickables.push(inst);INST=inst}
   {const pos=[],col=[];
-   for(const n of nodes.values())if(n.parent){pos.push(...n.parent.pos.toArray(),...n.pos.toArray());const c=new THREE.Color(BRANCH_COLOR[branchOf(n)]).multiplyScalar(.55);col.push(c.r,c.g,c.b,c.r,c.g,c.b)}
+   const owners=[];for(const n of nodes.values())if(n.parent){owners.push(n);pos.push(...n.parent.pos.toArray(),...n.pos.toArray());const c=new THREE.Color(BRANCH_COLOR[branchOf(n)]).multiplyScalar(.55);col.push(c.r,c.g,c.b,c.r,c.g,c.b)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-   world.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.55})))}
+   world.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.55})));EDGES={g,owners,base:col.slice()}}
   for(const id of ['senate','house','legislative','executive','judicial']){const n=nodes.get(id);const r=n.R+8;
     const d=new THREE.Mesh(new THREE.RingGeometry(r*.98,r,96),new THREE.MeshBasicMaterial({color:BRANCH_COLOR[branchOf(n)]??BRANCH_COLOR[id],transparent:true,opacity:.18,side:THREE.DoubleSide}));
     d.rotation.x=-Math.PI/2;d.position.set(n.pos.x,n.pos.y-(10+n.R*.42),n.pos.z);world.add(d)}
-  buildIndex();
+  buildIndex();mini.dirty=true;
 }
 
 // ---------- labels ----------
@@ -302,14 +331,38 @@ function drawLabels(){
 let flight=null;
 function subtreeSphere(n){const b=new THREE.Box3();(function w(x){b.expandByPoint(x.pos);x.children.forEach(w)})(n);const s=new THREE.Sphere();b.getBoundingSphere(s);return s}
 function flyTo(n){
-  let center,rad;
-  if(n.children.length){const s=subtreeSphere(n);center=s.center;rad=s.radius*.92+6}else{center=n.pos.clone();rad=n.kind==='committee'?40:45}
-  rad=Math.max(rad,32);
+  // Frame the node with context: its own subtree, or for a leaf, its parent's ring of siblings.
+  const frameNode=n.children.length?n:(n.parent||n);
+  const sp=subtreeSphere(frameNode);
+  const target=n.children.length?sp.center:n.pos.clone();
+  const rad=Math.max(n.children.length?sp.radius*.95+8:Math.min(sp.radius*.8+20,110),n.children.length?30:58);
   const dist=rad/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*(camera.aspect<1?1/camera.aspect*.9:1);
-  const dir=camera.position.clone().sub(controls.target);dir.y=0;if(dir.lengthSq()<1)dir.set(0,0,1);dir.normalize();
-  const el=THREE.MathUtils.degToRad(n.kind==='person'?42:52);
-  const to=center.clone().add(dir.multiplyScalar(dist*Math.cos(el))).add(new THREE.Vector3(0,dist*Math.sin(el),0));
-  flight={p0:camera.position.clone(),t0:controls.target.clone(),p1:to,t1:center,s:performance.now(),d:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1100};
+  // Face "deeper": stand on the far side of the node from its parent, looking back toward the centre.
+  let dir=new THREE.Vector3();
+  if(n.parent&&n.parent.pos.distanceTo(n.pos)>1){dir.subVectors(n.pos,n.parent.pos);dir.y=0}
+  if(dir.lengthSq()<1){dir.copy(camera.position).sub(controls.target);dir.y=0}
+  if(dir.lengthSq()<1)dir.set(0,0,1);dir.normalize();
+  const el=THREE.MathUtils.degToRad(n.kind==='root'?40:n.children.length?55:48);
+  const to=target.clone().add(dir.multiplyScalar(dist*Math.cos(el))).add(new THREE.Vector3(0,dist*Math.sin(el),0));
+  flyCam(to,target);
+}
+function flyCam(to,target,d=1000){flight={p0:camera.position.clone(),t0:controls.target.clone(),p1:to,t1:target.clone(),s:performance.now(),d:matchMedia('(prefers-reduced-motion: reduce)').matches?1:d}}
+function orbitBy(deg){const off=camera.position.clone().sub(controls.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),THREE.MathUtils.degToRad(deg));flyCam(controls.target.clone().add(off),controls.target,500)}
+function tiltBy(deg){const off=camera.position.clone().sub(controls.target),sph=new THREE.Spherical().setFromVector3(off);sph.phi=THREE.MathUtils.clamp(sph.phi-THREE.MathUtils.degToRad(deg),0.03,Math.PI*.47);flyCam(controls.target.clone().add(new THREE.Vector3().setFromSpherical(sph)),controls.target,450)}
+function topView(){const d=camera.position.distanceTo(controls.target);flyCam(controls.target.clone().add(new THREE.Vector3(0,d,d*.03)),controls.target,700)}
+function zoomBy(f){const off=camera.position.clone().sub(controls.target).multiplyScalar(f);flyCam(controls.target.clone().add(off),controls.target,350)}
+
+// Fade everything outside the selected branch so it's clear where you are.
+function focusSet(n){const keep=new Set();let a=n;while(a){keep.add(a.id);a=a.parent}
+  const ctx=n.children.length?n:(n.parent||n);(function w(x){keep.add(x.id);x.children.forEach(w)})(ctx);
+  if(n.kind==='person'&&n.ref)for(const [cid] of n.ref.live?n.ref.c:[])keep.add('c-'+cid);
+  return keep}
+function applyFocus(n){
+  const keep=n===root?null:focusSet(n),C=new THREE.Color();
+  for(const [id,m] of meshOf){m.material.opacity=!keep||keep.has(id)?1:.07;m.material.depthWrite=!keep||keep.has(id)}
+  if(INST){INST.userData.list.forEach((p,i)=>{C.setHex(PC[p.ref.p]);if(keep&&!keep.has(p.id))C.lerp(new THREE.Color(0x0e1420),.78);INST.setColorAt(i,C)});INST.instanceColor.needsUpdate=true}
+  if(EDGES){const c=EDGES.g.attributes.color.array;EDGES.owners.forEach((o,i)=>{const f=!keep||(keep.has(o.id)&&keep.has(o.parent.id))?1:.18;for(let k=0;k<6;k++)c[i*6+k]=EDGES.base[i*6+k]*f});EDGES.g.attributes.color.needsUpdate=true}
+  mini.dirty=true;
 }
 const P=$('panel');
 function offset(){const w=innerWidth,h=innerHeight,open=P.classList.contains('open'),narrow=w<720;
@@ -344,7 +397,7 @@ function select(n,{fly=true}={}){
   if(n.kind==='committee')for(const m of n.ref.m){const qn=nodes.get(m);if(qn)curve(n.pos,qn.pos,PC[qn.ref.p],.35)}
   if(n.kind==='exec')for(const cid of n.ref.ov||[]){const cn=nodes.get('c-'+cid);if(cn){curve(n.pos,cn.pos,0xe9c46a);lab.push({n:cn,cls:'dim'})}}
   if(n.kind==='justice'){const cn=nodes.get('c-SSJU');if(cn)curve(n.pos,cn.pos,0xc7cfe0)}
-  setLabels(lab);crumbs(anc);panel(n);offset();
+  setLabels(lab);crumbs(anc);panel(n);offset();applyFocus(n);
   if(fly)flyTo(n);
   try{history.replaceState(null,'',n===root?location.pathname+location.search:'#'+n.id)}catch(e){}
 }
@@ -352,6 +405,7 @@ function crumbs(anc){$('crumbs').innerHTML=anc.map(x=>`<button data-id="${esc(x.
 $('crumbs').onclick=e=>{const b=e.target.closest('button');if(b)select(nodes.get(b.dataset.id))};
 
 // ---------- panel ----------
+$('ptop').onclick=e=>{const b=e.target.closest('[data-sib]');if(b)sibling(+b.dataset.sib)};
 $('close').onclick=()=>{P.classList.remove('open');offset()};
 const row=(id,title,meta,frac)=>`<li><button class="row" data-id="${esc(id)}"><span><b>${esc(title)}</b>${frac!=null?`<div class="bar" style="width:${Math.round(frac*100)}%"></div>`:''}</span><small>${esc(meta??'')}</small></button></li>`;
 const link=(href,title,note)=>href?`<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(title)}</b><small>${esc(note)}</small></a>`:'';
@@ -396,7 +450,7 @@ function newsSection(fullName){
 const SRC={nyt:'The New York Times',guardian:'The Guardian',gdelt:'GDELT (outlets worldwide)'};
 async function fillNews(id,key,name){
   if(!NEWS.has(key))NEWS.set(key,fetch(`/api/news?${new URLSearchParams({name,date:DATE})}`).then(async r=>{const j=await r.json().catch(()=>null);if(!j)throw new Error('unavailable');return j}).catch(e=>({error:e.message})));
-  const j=await NEWS.get(key);if(j.error||!j.articles?.length)NEWS.delete(key);
+  const j=await NEWS.get(key);if(!j.sources&&!j.error)j.error='unavailable';if(j.error||!j.articles?.length)NEWS.delete(key);
   const el=document.getElementById(id);if(!el)return;
   if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${/claude/.test(location.hostname)?'Live news loads on the hosted site.':'News is unavailable right now.'}</p>`;return}
   const ok=Object.entries(j.sources).filter(([,v])=>v==='ok').map(([k])=>SRC[k]);
@@ -413,7 +467,7 @@ function activitySection(p){
 }
 async function fillActivity(id,key,p){
   if(!ACT.has(key))ACT.set(key,fetch(`/api/activity?${new URLSearchParams({id:p.id,last:p.ln,chamber:p.ch,date:DATE})}`).then(r=>r.json()).catch(()=>({error:1})));
-  const j=await ACT.get(key);if(j.error)ACT.delete(key);
+  const j=await ACT.get(key);if(!j.sources)j.error=1;if(j.error)ACT.delete(key);
   const el=document.getElementById(id);if(!el)return;
   if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${/claude/.test(location.hostname)?'Bills and floor remarks load on the hosted site.':'Official records are unavailable right now.'}</p>`;return}
   if(j.sources.bills==='no key'){el.innerHTML='<p class="note" style="margin-top:0">Official records aren’t connected yet (missing DATA_GOV_API_KEY).</p>';return}
@@ -503,6 +557,7 @@ function panel(n){
     if(kids.length)body+=`<h3>${kids.length} ${n.kind==='state'?'members':'parts'}</h3><ul>${kids.map(k=>row(k.id,k.kind==='person'?k.ref.n:k.label,k.kind==='person'?((k.ref.live&&k.ref.role)||(k.ref.ch==='house'?`${k.ref.p} · District ${k.ref.d||'at large'}`:PARTY[k.ref.p])):k.children.length?`${k.children.length}`:(k.ref?.t||k.ref?.role||''))).join('')}</ul>`;
   }
   if(n.kind==='exec'||n.kind==='justice')body+=newsSection(n.ref.n);
+  if(n.parent&&n.parent.children.length>1){const k=n.parent.children,i=k.indexOf(n),pv=k[(i-1+k.length)%k.length],nx=k[(i+1)%k.length];top+=`<div class="sibs"><button data-sib="-1" title="Previous ( [ )">‹ ${esc(nameOf(pv))}</button><span>${i+1} of ${k.length}</span><button data-sib="1" title="Next ( ] )">${esc(nameOf(nx))} ›</button></div>`}
   $('ptop').innerHTML=top;$('pbody').innerHTML=body;$('pbody').scrollTop=0;
   P.classList.toggle('open',n!==root||innerWidth>=720);
 }
@@ -540,7 +595,44 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse
   const n=pick(e);renderer.domElement.style.cursor=n?'pointer':'';
   if(hoverLab&&(!n||hoverLab.n!==n)){hoverLab.el.remove();hoverLab=null}
   if(n&&!shown.has(n.id)&&!hoverLab){const el=document.createElement('div');el.className='lab hl';el.textContent=n.kind==='person'?`${n.ref.n} (${n.ref.p}-${n.ref.s})`:n.label;labWrap.appendChild(el);hoverLab={n,el}}});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement!==$('q')&&current?.parent)select(current.parent)});
+function sibling(step){const p=current?.parent;if(!p)return;const k=p.children,i=k.indexOf(current);select(k[(i+step+k.length)%k.length])}
+addEventListener('keydown',e=>{
+  if(e.target.closest?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+  const act={Escape:()=>current?.parent&&select(current.parent),Backspace:()=>current?.parent&&select(current.parent),
+    ArrowLeft:()=>orbitBy(-30),ArrowRight:()=>orbitBy(30),ArrowUp:()=>tiltBy(12),ArrowDown:()=>tiltBy(-12),
+    '[':()=>sibling(-1),']':()=>sibling(1),',':()=>sibling(-1),'.':()=>sibling(1),
+    Enter:()=>current?.children[0]&&select(current.children[0]),
+    h:()=>select(root),t:()=>topView(),f:()=>flyTo(current),'+':()=>zoomBy(.75),'=':()=>zoomBy(.75),'-':()=>zoomBy(1.33)}[e.key];
+  if(act){e.preventDefault();act()}});
+$('nav3d').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  ({left:()=>orbitBy(-45),right:()=>orbitBy(45),top:()=>topView(),frame:()=>flyTo(current),up:()=>current?.parent&&select(current.parent),home:()=>select(root),prev:()=>sibling(-1),next:()=>sibling(1),zin:()=>zoomBy(.7),zout:()=>zoomBy(1.4)})[b.dataset.a]?.();
+  if(b.dataset.a==='help')$('keys').hidden=!$('keys').hidden};
+// ---------- mini-map: the whole tree from above, with you-are-here ----------
+const mini={cv:$('mini'),dirty:true,base:null,scale:1,cx:0,cz:0};
+function miniLayout(){const cv=mini.cv,dpr=Math.min(devicePixelRatio,2),w=cv.clientWidth||180;cv.width=w*dpr;cv.height=w*dpr;
+  let mx=1;for(const n of nodes.values())mx=Math.max(mx,Math.abs(n.pos.x),Math.abs(n.pos.z));
+  const b=subtreeSphere(root);mini.cx=b.center.x;mini.cz=b.center.z;mini.scale=(w*dpr/2-6*dpr)/b.radius;mini.dpr=dpr}
+const toMini=p=>[mini.cv.width/2+(p.x-mini.cx)*mini.scale,mini.cv.height/2+(p.z-mini.cz)*mini.scale];
+function miniDrawBase(){miniLayout();const cv=mini.cv,base=mini.base??=document.createElement('canvas');base.width=cv.width;base.height=cv.height;
+  const g=base.getContext('2d'),d=mini.dpr,keep=current&&current!==root?focusSet(current):null;g.clearRect(0,0,base.width,base.height);
+  g.lineWidth=d*.6;for(const n of nodes.values())if(n.parent){const a=toMini(n.parent.pos),b=toMini(n.pos);g.strokeStyle=(!keep||keep.has(n.id))?'#5d6b85':'#2a3346';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+  for(const n of nodes.values()){const [x,y]=toMini(n.pos),on=!keep||keep.has(n.id);
+    const col=n.kind==='person'?'#'+PC[n.ref.p].toString(16).padStart(6,'0'):n.kind==='committee'?'#35c2b0':n.kind==='exec'?'#e9c46a':'#c9d2e3';
+    g.globalAlpha=on?1:.25;g.fillStyle=col;g.beginPath();g.arc(x,y,(n.kind==='person'?1.1:n.kind==='state'||n.kind==='committee'?1.6:2.6)*d,0,7);g.fill()}
+  g.globalAlpha=1;g.font=`600 ${10*d}px "Public Sans",sans-serif`;g.textAlign='center';g.fillStyle='#dfe6f2';
+  for(const [id,t] of [['senate','Senate'],['house','House'],['executive','Executive'],['judicial','Court']]){const n=nodes.get(id);if(!n)continue;const [x,y]=toMini(n.pos);g.fillText(t,x,id==='judicial'?y+14*d:y-(id==='senate'||id==='house'?n.R*mini.scale+4*d:7*d))}
+  mini.dirty=false}
+function miniDraw(){if(mini.dirty)miniDrawBase();const cv=mini.cv,g=cv.getContext('2d'),d=mini.dpr;g.clearRect(0,0,cv.width,cv.height);g.drawImage(mini.base,0,0);
+  if(current){const [x,y]=toMini(current.pos),pulse=6+2*Math.sin(performance.now()/300);g.strokeStyle='#35c2b0';g.lineWidth=2.5*d;g.beginPath();g.arc(x,y,pulse*d,0,7);g.stroke();g.fillStyle='#35c2b0';g.beginPath();g.arc(x,y,2.5*d,0,7);g.fill()}
+  // camera: dot plus a wedge pointing where you're looking
+  const [cx,cy]=toMini(camera.position),[tx,ty]=toMini(controls.target),ang=Math.atan2(ty-cy,tx-cx),R=Math.min(Math.hypot(tx-cx,ty-cy),cv.width*.45);
+  const ex=Math.max(4*d,Math.min(cx,cv.width-4*d)),ey=Math.max(4*d,Math.min(cy,cv.height-4*d));
+  g.fillStyle='rgba(255,255,255,.14)';g.beginPath();g.moveTo(ex,ey);g.arc(ex,ey,Math.max(R,18*d),ang-.42,ang+.42);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(ex,ey,3.2*d,0,7);g.fill()}
+mini.cv.addEventListener('click',e=>{const r=mini.cv.getBoundingClientRect(),d=mini.dpr,px=(e.clientX-r.left)*d,py=(e.clientY-r.top)*d;let best=null,bd=1e9;
+  for(const n of nodes.values()){const [x,y]=toMini(n.pos),dd=Math.hypot(x-px,y-py)*(n.kind==='person'?1.6:1);if(dd<bd){bd=dd;best=n}}
+  if(best&&bd<18*d)select(best)});
+addEventListener('resize',()=>mini.dirty=true);
 
 // ---------- search: anyone since 1973, jumping the slider if needed ----------
 let index=[];
@@ -568,7 +660,7 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 function tick(t){
   if(flight){const k=Math.min(1,(t-flight.s)/flight.d),e=ease(k);camera.position.lerpVectors(flight.p0,flight.p1,e);controls.target.lerpVectors(flight.t0,flight.t1,e);if(k>=1)flight=null}
   controls.update();if(halo.visible)halo.material.opacity=.2+.1*Math.sin(t/400);
-  renderer.render(scene,camera);drawLabels();
+  renderer.render(scene,camera);drawLabels();miniDraw();
   if(hoverLab){v3.copy(hoverLab.n.pos).project(camera);hoverLab.el.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-150%)`}
   requestAnimationFrame(tick);
 }
