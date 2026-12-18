@@ -273,6 +273,7 @@ function officialsByAgency(){
   keys.sort((x,y)=>y[0].length-x[0].length);
   const map=new Map(),add=(id,o)=>{(map.get(id)||map.set(id,[]).get(id)).push(o)};
   for(const o of OFFICIALS.officials){
+    if(/judiciary/i.test(o.org)||/ Judge /.test(' '+o.pos+' ')){add('judges',o);continue}
     const pos=o.pos.toLowerCase(),amb=/^Ambassador|^Representative of the United States|to the United Nations/i.test(o.pos);
     let hit=amb?null:keys.find(k=>k[3].test(pos));
     // "Secretary of Labor" / "Assistant Secretary of Labor" belong to the department itself.
@@ -388,6 +389,12 @@ function build(iso){
   else if(SNAP.cabinet){const g={dept:N('departments','Executive departments','group',exe),lvl:N('cabinet-level','Cabinet-level offices','group',exe)};SNAP.cabinet.forEach(e=>N('x-'+e.id,e.n,'exec',g[e.g],e))}
   else N('cabinet-missing','Cabinet','group',exe,null,{sub:'History not loaded yet'});
   const sc=N('scotus','Supreme Court','body',jud);SNAP.court.forEach(j=>N('j-'+j.id,j.n,'justice',sc,j));
+  const judges=SNAP.cabinet&&EXEC&&OFFICIALS?(officialsByAgency()?.get('judges')||[]):[];
+  if(judges.length){const lc=N('lower-courts','Lower federal courts','body',jud,null,{sub:`Judges confirmed in the ${OFFICIALS.label}`});
+    for(const [id,label,re] of [['circuit-judges','Courts of appeals',/Circuit/],['district-judges','District courts',/District Judge/],['other-judges','Other federal courts',/./]]){
+      const list=judges.filter(o=>re.test(o.pos)&&!o._used);if(!list.length)continue;list.forEach(o=>o._used=1);
+      const g=N(id,`${label} (${list.length})`,'group',lc);list.forEach((o,i)=>N('jg-'+id+i,o.n,'justice',g,{n:o.n,t:o.pos,by:'',start:o.date,end:null,confirmed:true}))}
+    judges.forEach(o=>delete o._used)}
   measure(root);place(root,0,0,0,-Math.PI/2);
 
   for(const n of nodes.values()){
@@ -675,9 +682,11 @@ function panel(n){
     }
   } else if(n.kind==='justice'){
     const j=n.ref;
+    if(j.confirmed){top=`<div class="kicker">Federal judiciary</div><h2>${esc(j.n)}</h2><div class="chips">${chip('Confirmed '+fmt(j.start))}</div>`;body+=`<h3>Position</h3><p>${esc(j.t)}</p><p class="note">Confirmed by the Senate in the ${esc(OFFICIALS?.label||'current Congress')}. Only judges confirmed in this Congress are shown so far, not the full federal bench.</p>`+newsSection(j.n);}
+    else{
     top=`<div class="kicker">Supreme Court of the United States</div><h2>${esc(j.n)}</h2><div class="chips">${chip(j.t)}${chip(`${j.start.slice(0,4)}–${j.end?j.end.slice(0,4):'present'}`)}</div>`;
     body+=`<h3>What they do</h3><p>Hears and decides cases on federal law and the Constitution; serves for life. Appointed by ${esc(j.by)}; took the oath ${esc(fmt(j.start))}.</p>`;
-    body+=`<div class="links" style="margin-top:14px">${link('https://www.supremecourt.gov/about/members_text.aspx','Official record','supremecourt.gov')}${link('https://www.oyez.org/justices','Opinions & voting patterns','Oyez')}</div>`;
+    body+=`<div class="links" style="margin-top:14px">${link('https://www.supremecourt.gov/about/members_text.aspx','Official record','supremecourt.gov')}${link('https://www.oyez.org/justices','Opinions & voting patterns','Oyez')}</div>`;}
   } else {
     const kids=n.children;
     top=`<div class="kicker">${esc(n.sub||({state:n.ref?.ch==='senate'?'Senate delegation':'House delegation',group:'Group',body:'Chamber',root:fmt(DATE)}[n.kind]||''))}</div><h2>${esc(n===root?'United States Government':n.label)}</h2>`;
@@ -691,7 +700,7 @@ function panel(n){
     if(n.id==='cabinet-missing')body+=`<p style="margin-top:12px">Cabinet history isn't loaded yet; the current Cabinet appears when the slider is at today.</p>`;
     if(kids.length)body+=`<h3>${kids.length} ${n.kind==='state'?'members':'parts'}</h3><ul>${kids.map(k=>row(k.id,k.kind==='person'?k.ref.n:k.label,k.kind==='person'?((k.ref.live&&k.ref.role)||(k.ref.ch==='house'?`${k.ref.p} · District ${k.ref.d||'at large'}`:PARTY[k.ref.p])):k.children.length?`${k.children.length}`:(k.ref?.t||k.ref?.role||''))).join('')}</ul>`;
   }
-  if(n.kind==='exec'||n.kind==='justice')body+=newsSection(n.ref.n);
+  if(n.kind==='exec'||(n.kind==='justice'&&!n.ref.confirmed))body+=newsSection(n.ref.n);
   if(n.parent&&n.parent.children.length>1){const k=n.parent.children,i=k.indexOf(n),pv=k[(i-1+k.length)%k.length],nx=k[(i+1)%k.length];top+=`<div class="sibs"><button data-sib="-1" title="Previous ( [ )">‹ ${esc(nameOf(pv))}</button><span>${i+1} of ${k.length}</span><button data-sib="1" title="Next ( ] )">${esc(nameOf(nx))} ›</button></div>`}
   $('ptop').innerHTML=top;$('pbody').innerHTML=body;$('pbody').scrollTop=0;
   P.classList.toggle('open',n!==root||innerWidth>=720);
