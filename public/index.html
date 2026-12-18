@@ -389,19 +389,19 @@ const NEWS=new Map();let newsSeq=0;
 const searchName=n=>{const t=n.replace(/,?\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/).filter(w=>!/^[A-Z]\.$/.test(w));return t.length>1?t[0]+' '+t[t.length-1]:n};
 function newsSection(fullName){
   const name=searchName(fullName),key=name+'|'+DATE,id='news'+(++newsSeq);
-  const head=`<h3>In the news · ${esc(fmt(DATE))}</h3>`;
-  if(DATE<'2017-01-01')return head+`<p class="note" style="margin-top:0">Free news search starts in 2017. An archive for earlier years is coming.</p>`;
   setTimeout(()=>fillNews(id,key,name),0);
-  return head+`<div id="${id}"><p class="note" style="margin-top:0">Searching coverage of ${esc(name)} two weeks either side of this date…</p></div>`;
+  return `<h3>In the news · ${esc(fmt(DATE))}</h3><div id="${id}"><p class="note" style="margin-top:0">Searching coverage of ${esc(name)} two weeks either side of this date…</p></div>`;
 }
+const SRC={nyt:'The New York Times',guardian:'The Guardian',gdelt:'GDELT (outlets worldwide)'};
 async function fillNews(id,key,name){
-  if(!NEWS.has(key))NEWS.set(key,fetch(`/api/news?${new URLSearchParams({name,date:DATE})}`).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error(j?.error||'unavailable');return j}).catch(e=>({error:e.message})));
-  const j=await NEWS.get(key);if(j.error)NEWS.delete(key);
+  if(!NEWS.has(key))NEWS.set(key,fetch(`/api/news?${new URLSearchParams({name,date:DATE})}`).then(async r=>{const j=await r.json().catch(()=>null);if(!j)throw new Error('unavailable');return j}).catch(e=>({error:e.message})));
+  const j=await NEWS.get(key);if(j.error||!j.articles?.length)NEWS.delete(key);
   const el=document.getElementById(id);if(!el)return;
-  if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${location.hostname.endsWith('claude.ai')||location.hostname.endsWith('claudeusercontent.com')?'Live news loads on the hosted site.':esc(j.error)}</p>`;return}
-  if(!j.articles.length){el.innerHTML=`<p class="note" style="margin-top:0">No English-language coverage found between ${esc(fmt(j.window[0]))} and ${esc(fmt(j.window[1]))}.</p>`;return}
-  const when=s=>s?fmt(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`):'';
-  el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(when(a.seen))}</small></a></li>`).join('')}</ul><p class="note">Articles mentioning “${esc(name)}” from ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, via GDELT. Results match the name only, so the same name can pull in unrelated people.</p>`;
+  if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${/claude/.test(location.hostname)?'Live news loads on the hosted site.':'News is unavailable right now.'}</p>`;return}
+  const ok=Object.entries(j.sources).filter(([,v])=>v==='ok').map(([k])=>SRC[k]);
+  const why=Object.entries(j.sources).filter(([,v])=>v!=='ok').map(([k,v])=>`${SRC[k]}: ${v}`).join(' · ');
+  if(!j.articles.length){el.innerHTML=`<p class="note" style="margin-top:0">${ok.length?`No coverage of “${esc(name)}” found from ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))} in ${esc(ok.join(', '))}.`:'No news source answered for this date.'}${why?` <br>${esc(why)}`:''}</p>`;return}
+  el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(a.date?fmt(a.date):'')}</small></a></li>`).join('')}</ul><p class="note">Articles naming “${esc(name)}”, ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, from ${esc(ok.join(', '))}. Matching is by name, so a shared name can pull in someone else.${why?`<br>Not included: ${esc(why)}`:''}</p>`;
 }
 function panel(n){
   let top='',body='';
