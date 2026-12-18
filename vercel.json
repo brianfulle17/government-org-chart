@@ -1,0 +1,7 @@
+{
+  "outputDirectory": "public",
+  "headers": [
+    { "source": "/votes/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=86400" }] },
+    { "source": "/data.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=86400" }] }
+  ]
+}

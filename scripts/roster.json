@@ -1,0 +1,489 @@
+{
+ "leadership": {
+  "J000299": "Speaker of the House",
+  "S001176": "House Majority Leader",
+  "E000294": "House Majority Whip",
+  "J000294": "House Minority Leader",
+  "C001101": "House Minority Whip",
+  "G000386": "Senate President pro tempore",
+  "T000250": "Senate Majority Leader",
+  "B001261": "Senate Majority Whip",
+  "S000148": "Senate Minority Leader",
+  "D000563": "Senate Minority Whip"
+ },
+ "court": [
+  {
+   "id": "burger",
+   "n": "Warren E. Burger",
+   "t": "Chief Justice",
+   "by": "Richard Nixon",
+   "start": "1969-06-23",
+   "end": "1986-09-26"
+  },
+  {
+   "id": "rehnquist-cj",
+   "n": "William H. Rehnquist",
+   "t": "Chief Justice",
+   "by": "Ronald Reagan",
+   "start": "1986-09-26",
+   "end": "2005-09-03"
+  },
+  {
+   "id": "roberts",
+   "n": "John G. Roberts, Jr.",
+   "t": "Chief Justice",
+   "by": "George W. Bush",
+   "start": "2005-09-29",
+   "end": null
+  },
+  {
+   "id": "douglas",
+   "n": "William O. Douglas",
+   "t": "Associate Justice",
+   "by": "Franklin D. Roosevelt",
+   "start": "1939-04-17",
+   "end": "1975-11-12"
+  },
+  {
+   "id": "brennan",
+   "n": "William J. Brennan, Jr.",
+   "t": "Associate Justice",
+   "by": "Dwight D. Eisenhower",
+   "start": "1956-10-16",
+   "end": "1990-07-20"
+  },
+  {
+   "id": "stewart",
+   "n": "Potter Stewart",
+   "t": "Associate Justice",
+   "by": "Dwight D. Eisenhower",
+   "start": "1958-10-14",
+   "end": "1981-07-03"
+  },
+  {
+   "id": "white",
+   "n": "Byron R. White",
+   "t": "Associate Justice",
+   "by": "John F. Kennedy",
+   "start": "1962-04-16",
+   "end": "1993-06-28"
+  },
+  {
+   "id": "marshall",
+   "n": "Thurgood Marshall",
+   "t": "Associate Justice",
+   "by": "Lyndon B. Johnson",
+   "start": "1967-10-02",
+   "end": "1991-10-01"
+  },
+  {
+   "id": "blackmun",
+   "n": "Harry A. Blackmun",
+   "t": "Associate Justice",
+   "by": "Richard Nixon",
+   "start": "1970-06-09",
+   "end": "1994-08-03"
+  },
+  {
+   "id": "powell",
+   "n": "Lewis F. Powell, Jr.",
+   "t": "Associate Justice",
+   "by": "Richard Nixon",
+   "start": "1972-01-07",
+   "end": "1987-06-26"
+  },
+  {
+   "id": "rehnquist",
+   "n": "William H. Rehnquist",
+   "t": "Associate Justice",
+   "by": "Richard Nixon",
+   "start": "1972-01-07",
+   "end": "1986-09-26"
+  },
+  {
+   "id": "stevens",
+   "n": "John Paul Stevens",
+   "t": "Associate Justice",
+   "by": "Gerald Ford",
+   "start": "1975-12-19",
+   "end": "2010-06-29"
+  },
+  {
+   "id": "oconnor",
+   "n": "Sandra Day O'Connor",
+   "t": "Associate Justice",
+   "by": "Ronald Reagan",
+   "start": "1981-09-25",
+   "end": "2006-01-31"
+  },
+  {
+   "id": "scalia",
+   "n": "Antonin Scalia",
+   "t": "Associate Justice",
+   "by": "Ronald Reagan",
+   "start": "1986-09-26",
+   "end": "2016-02-13"
+  },
+  {
+   "id": "kennedy",
+   "n": "Anthony M. Kennedy",
+   "t": "Associate Justice",
+   "by": "Ronald Reagan",
+   "start": "1988-02-18",
+   "end": "2018-07-31"
+  },
+  {
+   "id": "souter",
+   "n": "David H. Souter",
+   "t": "Associate Justice",
+   "by": "George H. W. Bush",
+   "start": "1990-10-09",
+   "end": "2009-06-29"
+  },
+  {
+   "id": "thomas",
+   "n": "Clarence Thomas",
+   "t": "Associate Justice",
+   "by": "George H. W. Bush",
+   "start": "1991-10-23",
+   "end": null
+  },
+  {
+   "id": "ginsburg",
+   "n": "Ruth Bader Ginsburg",
+   "t": "Associate Justice",
+   "by": "Bill Clinton",
+   "start": "1993-08-10",
+   "end": "2020-09-18"
+  },
+  {
+   "id": "breyer",
+   "n": "Stephen G. Breyer",
+   "t": "Associate Justice",
+   "by": "Bill Clinton",
+   "start": "1994-08-03",
+   "end": "2022-06-30"
+  },
+  {
+   "id": "alito",
+   "n": "Samuel A. Alito, Jr.",
+   "t": "Associate Justice",
+   "by": "George W. Bush",
+   "start": "2006-01-31",
+   "end": null
+  },
+  {
+   "id": "sotomayor",
+   "n": "Sonia Sotomayor",
+   "t": "Associate Justice",
+   "by": "Barack Obama",
+   "start": "2009-08-08",
+   "end": null
+  },
+  {
+   "id": "kagan",
+   "n": "Elena Kagan",
+   "t": "Associate Justice",
+   "by": "Barack Obama",
+   "start": "2010-08-07",
+   "end": null
+  },
+  {
+   "id": "gorsuch",
+   "n": "Neil M. Gorsuch",
+   "t": "Associate Justice",
+   "by": "Donald J. Trump",
+   "start": "2017-04-10",
+   "end": null
+  },
+  {
+   "id": "kavanaugh",
+   "n": "Brett M. Kavanaugh",
+   "t": "Associate Justice",
+   "by": "Donald J. Trump",
+   "start": "2018-10-06",
+   "end": null
+  },
+  {
+   "id": "barrett",
+   "n": "Amy Coney Barrett",
+   "t": "Associate Justice",
+   "by": "Donald J. Trump",
+   "start": "2020-10-27",
+   "end": null
+  },
+  {
+   "id": "jackson",
+   "n": "Ketanji Brown Jackson",
+   "t": "Associate Justice",
+   "by": "Joseph R. Biden, Jr.",
+   "start": "2022-06-30",
+   "end": null
+  }
+ ],
+ "sources": {
+  "congress": "github.com/unitedstates/congress-legislators",
+  "cabinet": "whitehouse.gov/administration/the-cabinet",
+  "court": "supremecourt.gov/about/members_text.aspx",
+  "leadership": "ballotpedia.org/119th_Congress",
+  "presidency": "github.com/unitedstates/congress-legislators (executive.yaml)"
+ },
+ "cabinet": [
+  {
+   "id": "state",
+   "n": "Marco Rubio",
+   "t": "Secretary of State",
+   "g": "dept",
+   "dept": "Department of State",
+   "does": "Runs U.S. diplomacy, embassies and foreign assistance.",
+   "ov": [
+    "SSFR",
+    "HSFA"
+   ]
+  },
+  {
+   "id": "treas",
+   "n": "Scott Bessent",
+   "t": "Secretary of the Treasury",
+   "g": "dept",
+   "dept": "Department of the Treasury",
+   "does": "Manages federal finances, debt, tax collection (IRS) and sanctions.",
+   "ov": [
+    "SSFI",
+    "SSBK",
+    "HSWM",
+    "HSBA"
+   ]
+  },
+  {
+   "id": "war",
+   "n": "Pete Hegseth",
+   "t": "Secretary of War",
+   "g": "dept",
+   "dept": "Department of War (Defense)",
+   "does": "Leads the military services and the Pentagon.",
+   "ov": [
+    "SSAS",
+    "HSAS"
+   ]
+  },
+  {
+   "id": "ag",
+   "n": "Todd Blanche",
+   "t": "Attorney General",
+   "g": "dept",
+   "dept": "Department of Justice",
+   "does": "Chief federal law-enforcement officer; oversees the FBI, U.S. Attorneys and federal prosecutions.",
+   "ov": [
+    "SSJU",
+    "HSJU"
+   ]
+  },
+  {
+   "id": "int",
+   "n": "Doug Burgum",
+   "t": "Secretary of the Interior",
+   "g": "dept",
+   "dept": "Department of the Interior",
+   "does": "Manages federal lands, national parks, and tribal relations.",
+   "ov": [
+    "SSEG",
+    "HSII"
+   ]
+  },
+  {
+   "id": "ag2",
+   "n": "Brooke Rollins",
+   "t": "Secretary of Agriculture",
+   "g": "dept",
+   "dept": "Department of Agriculture",
+   "does": "Farm programs, food safety, SNAP and the Forest Service.",
+   "ov": [
+    "SSAF",
+    "HSAG"
+   ]
+  },
+  {
+   "id": "com",
+   "n": "Howard Lutnick",
+   "t": "Secretary of Commerce",
+   "g": "dept",
+   "dept": "Department of Commerce",
+   "does": "Trade enforcement, the Census, NOAA and export controls.",
+   "ov": [
+    "SSCM",
+    "HSIF"
+   ]
+  },
+  {
+   "id": "lab",
+   "n": "Keith Sonderling",
+   "t": "Secretary of Labor",
+   "g": "dept",
+   "dept": "Department of Labor",
+   "does": "Workplace safety, wages, unemployment insurance and jobs data.",
+   "ov": [
+    "SSHR",
+    "HSED"
+   ]
+  },
+  {
+   "id": "hhs",
+   "n": "Robert F. Kennedy, Jr.",
+   "t": "Secretary of Health and Human Services",
+   "g": "dept",
+   "dept": "Department of Health and Human Services",
+   "does": "Medicare, Medicaid, FDA, CDC and NIH.",
+   "ov": [
+    "SSHR",
+    "SSFI",
+    "HSIF"
+   ]
+  },
+  {
+   "id": "hud",
+   "n": "Scott Turner",
+   "t": "Secretary of Housing and Urban Development",
+   "g": "dept",
+   "dept": "Department of Housing and Urban Development",
+   "does": "Public housing, rental assistance and fair-housing enforcement.",
+   "ov": [
+    "SSBK",
+    "HSBA"
+   ]
+  },
+  {
+   "id": "dot",
+   "n": "Sean Duffy",
+   "t": "Secretary of Transportation",
+   "g": "dept",
+   "dept": "Department of Transportation",
+   "does": "Highways, aviation (FAA), rail and transit safety.",
+   "ov": [
+    "SSCM",
+    "HSPW"
+   ]
+  },
+  {
+   "id": "doe",
+   "n": "Chris Wright",
+   "t": "Secretary of Energy",
+   "g": "dept",
+   "dept": "Department of Energy",
+   "does": "Energy policy, national labs and the nuclear weapons stockpile.",
+   "ov": [
+    "SSEG",
+    "HSIF"
+   ]
+  },
+  {
+   "id": "ed",
+   "n": "Linda McMahon",
+   "t": "Secretary of Education",
+   "g": "dept",
+   "dept": "Department of Education",
+   "does": "Federal student aid and K-12 education funding.",
+   "ov": [
+    "SSHR",
+    "HSED"
+   ]
+  },
+  {
+   "id": "va",
+   "n": "Doug Collins",
+   "t": "Secretary of Veterans Affairs",
+   "g": "dept",
+   "dept": "Department of Veterans Affairs",
+   "does": "Veterans' health care and benefits.",
+   "ov": [
+    "SSVA",
+    "HSVR"
+   ]
+  },
+  {
+   "id": "dhs",
+   "n": "Markwayne Mullin",
+   "t": "Secretary of Homeland Security",
+   "g": "dept",
+   "dept": "Department of Homeland Security",
+   "does": "Border and immigration enforcement, FEMA, TSA and the Secret Service.",
+   "ov": [
+    "SSGA",
+    "HSHM"
+   ]
+  },
+  {
+   "id": "dni",
+   "n": "Jay Clayton",
+   "t": "Director of National Intelligence",
+   "g": "lvl",
+   "dept": "Office of the DNI",
+   "does": "Heads the 18-agency Intelligence Community.",
+   "ov": [
+    "SLIN",
+    "HLIG"
+   ]
+  },
+  {
+   "id": "cia",
+   "n": "John Ratcliffe",
+   "t": "Director of the Central Intelligence Agency",
+   "g": "lvl",
+   "dept": "CIA",
+   "does": "Foreign intelligence collection and covert action.",
+   "ov": [
+    "SLIN",
+    "HLIG"
+   ]
+  },
+  {
+   "id": "omb",
+   "n": "Russ Vought",
+   "t": "Director of the Office of Management and Budget",
+   "g": "lvl",
+   "dept": "OMB",
+   "does": "Writes the President's budget and oversees federal regulation.",
+   "ov": [
+    "SSBU",
+    "HSBU"
+   ]
+  },
+  {
+   "id": "ustr",
+   "n": "Jamieson Greer",
+   "t": "United States Trade Representative",
+   "g": "lvl",
+   "dept": "USTR",
+   "does": "Negotiates trade agreements and tariffs policy.",
+   "ov": [
+    "SSFI",
+    "HSWM"
+   ]
+  },
+  {
+   "id": "epa",
+   "n": "Lee Zeldin",
+   "t": "Administrator of the Environmental Protection Agency",
+   "g": "lvl",
+   "dept": "EPA",
+   "does": "Air, water and chemical regulation.",
+   "ov": [
+    "SSEV",
+    "HSIF"
+   ]
+  },
+  {
+   "id": "sba",
+   "n": "Kelly Loeffler",
+   "t": "Administrator of the Small Business Administration",
+   "g": "lvl",
+   "dept": "SBA",
+   "does": "Small-business loans and disaster lending.",
+   "ov": [
+    "SSSB",
+    "HSSM"
+   ]
+  }
+ ],
+ "cabinet_asof": "2026-12-17"
+}

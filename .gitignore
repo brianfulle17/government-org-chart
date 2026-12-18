@@ -1,0 +1,4 @@
+scripts/.cache/
+node_modules/
+.vercel/
+__pycache__/

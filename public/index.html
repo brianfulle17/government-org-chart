@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U.S. government in 3D</title>
+<meta name="claude:search" content="An interactive 3D org chart of the U.S. federal government with a time slider from 1973 to today. Fly down from the three branches into the Senate, House, Cabinet and Supreme Court, click any member to see their committees, leadership roles and connections to colleagues, with links to voting records and ratings. Looks like a glowing node tree floating in a dark space, similar to a 3D mind map or network graph explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky:#0e1420;--ink:light-dark(#111722,#eef1f6);--card:light-dark(#ffffff,#161d2b);--line:light-dark(#dfe3ea,#2a3346);--mute:light-dark(#5b6576,#9aa5b8);--leg:#35c2b0;--exe:#e9c46a;--jud:#c7cfe0;--D:#4a86e8;--R:#e0524c;--I:#a77ee0;--acc:#35c2b0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:#eef1f6;font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;color:#e8edf5;text-shadow:0 1px 3px #000,0 0 8px #0e1420;padding:1px 6px;border-radius:4px;transform:translate(-50%,-150%);pointer-events:auto;cursor:pointer}
+.lab.big{font-size:17px;font-weight:800}
+.lab.hl{background:#35c2b0;color:#062a25;text-shadow:none}
+.lab.dim{opacity:.75;font-weight:500}
+</style>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<style>
+header{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;pointer-events:none}
+header>*{pointer-events:auto}
+.brand h1{margin:0;font-size:clamp(24px,3.4vw,38px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.brand p{margin:4px 0 0;color:#a9b4c6;font-size:14px;max-width:46ch}
+#search{position:relative;width:min(320px,100%)}
+#time{flex:1 1 420px;max-width:620px;margin-inline:auto;background:#141c2bcc;border:1px solid #2c3850;border-radius:12px;padding:10px 14px 6px;backdrop-filter:blur(6px)}
+.tl{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.tl b{font-size:22px;font-weight:800;line-height:1.1}
+.tl span{color:#a9b4c6;font-size:14px}
+.tr{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tr button{flex:none;height:36px;min-width:36px;border-radius:8px;border:1px solid #2c3850;background:#1b2538;color:#eef1f6;cursor:pointer;font-weight:700;padding:0 10px}
+.tr button:hover{background:#24324b}.tr button:focus-visible{outline:2px solid var(--acc)}
+#trange{flex:1;accent-color:#35c2b0;height:36px;cursor:pointer}
+.ticks{position:relative;height:16px;margin:0 96px 0 44px;font-size:11px;color:#7f8ba0}
+.ticks span{position:absolute;transform:translateX(-50%)}
+@media(max-width:720px){.ticks{display:none}#time{order:3;flex-basis:100%}.tl b{font-size:18px}}
+#q{width:100%;height:44px;border-radius:10px;border:1px solid #2c3850;background:#161f30;color:#eef1f6;padding:0 14px;font-size:16px}
+#q:focus{outline:2px solid var(--acc);outline-offset:1px}
+#hits{position:absolute;top:48px;left:0;right:0;background:#161f30;border:1px solid #2c3850;border-radius:10px;overflow:hidden;display:none;z-index:5}
+#hits button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;color:#eef1f6;padding:10px 14px;min-height:44px;cursor:pointer}
+#hits button:hover,#hits button:focus{background:#22304a;outline:none}
+#hits small{color:#8f9bb0}
+nav#crumbs{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 32px)}
+nav#crumbs button{background:#161f30;border:1px solid #2c3850;color:#dfe6f2;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
+nav#crumbs button:last-child{background:var(--acc);border-color:var(--acc);color:#062a25;font-weight:700}
+nav#crumbs button:focus-visible{outline:2px solid #fff}
+#legend{position:fixed;left:16px;bottom:70px;pointer-events:none;display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#a9b4c6}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#a9b4c6;font-size:15px;pointer-events:none}
+</style>
+<header>
+  <div class="brand">
+    <h1>U.S. government, in 3D</h1>
+    <p>Slide through time from 1973. Click any node to dive in, drag to orbit, Esc to go up.</p>
+  </div>
+  <div id="time">
+    <div class="tl"><b id="tdate">Today</b><span id="tsub"></span></div>
+    <div class="tr">
+      <button id="tprev" aria-label="Previous Congress">‹</button>
+      <input id="trange" type="range" min="0" max="100" step="1" aria-label="Date">
+      <button id="tnext" aria-label="Next Congress">›</button>
+      <button id="tnow">Today</button>
+    </div>
+    <div class="ticks" id="ticks" aria-hidden="true"></div>
+  </div>
+  <div id="search">
+    <input id="q" type="search" placeholder="Find a person, state or committee" autocomplete="off" aria-label="Search">
+    <div id="hits" role="listbox"></div>
+  </div>
+</header>
+<div id="legend">
+  <span><i style="background:var(--D)"></i>Democrat</span>
+  <span><i style="background:var(--R)"></i>Republican</span>
+  <span><i style="background:var(--I)"></i>Independent</span>
+  <span><i style="background:var(--leg);border-radius:2px"></i>Committee</span>
+</div>
+<nav id="crumbs" aria-label="Location"></nav>
+<div id="load">Loading 50 years of government…</div>
+
+<style>
+aside{position:fixed;right:16px;top:150px;bottom:16px;width:min(400px,calc(100% - 32px));background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 12px 40px #0008;display:none;flex-direction:column;overflow:hidden}
+aside.open{display:flex}
+aside .top{padding:18px 20px 14px;border-bottom:1px solid var(--line);position:relative}
+aside .kicker{font-size:13px;color:var(--mute);font-weight:600}
+aside h2{margin:2px 0 6px;font-size:28px;line-height:1.08;font-weight:800;padding-right:36px}
+aside .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:light-dark(#eef1f5,#222b3c)}
+.chip.p{color:#fff}
+#close{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+#close:hover{background:light-dark(#eef1f5,#222b3c)}
+aside .body{overflow-y:auto;padding:4px 20px 20px}
+aside h3{font-size:14px;margin:18px 0 6px;font-weight:700}
+aside p{margin:4px 0;font-size:15px}
+aside ul{list-style:none;margin:0;padding:0}
+aside li{border-top:1px solid var(--line)}
+aside li:first-child{border-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;text-align:left;padding:9px 0;min-height:44px;cursor:pointer;font-size:15px}
+.row:hover b{text-decoration:underline}
+.row small{color:var(--mute);font-size:13px;flex:none}
+.bar{height:6px;border-radius:3px;background:var(--acc);margin-top:3px}
+.links a{display:flex;justify-content:space-between;gap:10px;padding:9px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line);font-size:15px}
+.links a:first-child{border-top:0}
+.links a b{color:light-dark(#0f766e,#5fd8c7)}
+.links a small{color:var(--mute);font-size:13px;text-align:right}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:light-dark(#f2f5f8,#1e2738);border-radius:10px;padding:8px 10px}
+.stats b{display:block;font-size:22px;font-weight:800;line-height:1.1}.stats span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
+.scale{position:relative;height:26px;margin:4px 6px 0}
+.sbar{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--D),light-dark(#d6dbe3,#3a4458),var(--R))}
+.scale .med{position:absolute;top:5px;width:3px;height:16px;border-radius:2px;transform:translateX(-50%)}
+.scale .me{position:absolute;top:4px;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--ink);transform:translateX(-50%)}
+.slab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:2px 0 0}
+.slab span:nth-child(2){font-weight:700;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;font-size:13px;color:var(--mute)}
+.seg button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#062a25}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+a.brk{display:flex;flex-direction:column;gap:2px;padding:10px 0;color:inherit;text-decoration:none;font-size:14px}
+a.brk small{color:var(--mute);font-size:12px}a.brk:hover b{text-decoration:underline}
+svg.strip{display:block;margin-top:4px}
+@media(max-width:720px){aside{top:auto;height:58vh;right:8px;left:8px;bottom:8px;width:auto}#legend{display:none}.brand p{display:none}}
+</style>
+<aside id="panel" aria-live="polite">
+  <div class="top"><button id="close" aria-label="Close">×</button><div id="ptop"></div></div>
+  <div class="body" id="pbody"></div>
+</aside>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia',PR:'Puerto Rico',GU:'Guam',VI:'U.S. Virgin Islands',AS:'American Samoa',MP:'Northern Mariana Islands'};
+const PARTY={D:'Democrat',R:'Republican',I:'Independent'};
+const PC={D:0x4a86e8,R:0xe0524c,I:0xa77ee0};
+const KIND_COLOR={root:0xffffff,branch:0xffffff,body:0xffffff,group:0x8fa0bb,state:0x8fa0bb,committee:0x35c2b0,exec:0xe9c46a,justice:0xc7cfe0};
+const BRANCH_COLOR={legislative:0x35c2b0,executive:0xe9c46a,judicial:0xc7cfe0};
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const fmt=iso=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
+
+// ---------- data, with real download progress ----------
+const res=await fetch('data.json');
+let DATA;
+{const rd=res.body?.getReader();if(!rd)DATA=await res.json();else{const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=`Loading 50 years of government… ${(got/1048576).toFixed(1)} MB`}
+  DATA=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}}
+$('load').remove();
+const committees=new Map(DATA.committees.map(c=>[c.id,c]));
+const everyone=new Map(DATA.people.map(p=>[p.id,p]));
+
+// ---------- time ----------
+const DAY=864e5;
+const t0=Date.parse(DATA.since+'T00:00:00Z');
+const now=new Date();const TODAY=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const toISO=d=>new Date(t0+d*DAY).toISOString().slice(0,10);
+const toDay=iso=>Math.round((Date.parse(iso+'T00:00:00Z')-t0)/DAY);
+const congressOf=iso=>{let y=+iso.slice(0,4);if(y%2===0||iso.slice(5)<'01-03')y-=(y%2===0?1:2);return Math.floor((y-1789)/2)+1};
+const congressStart=n=>`${1789+2*(n-1)}-01-03`;
+const CUR_CONGRESS=congressOf(TODAY), CUR_START=congressStart(CUR_CONGRESS);
+let DATE=TODAY;
+const range=$('trange');range.max=toDay(TODAY);range.value=range.max;
+// decade ticks
+$('ticks').innerHTML=[1980,1990,2000,2010,2020].map(y=>`<span style="left:${toDay(y+'-01-01')/range.max*100}%">${y}</span>`).join('');
+
+const at=(iso,a,b)=>a<=iso&&(!b||iso<b);
+// ---------- Voteview roll-call stats, one file per Congress, loaded on demand ----------
+const VOTES=new Map();
+function votesFor(c){if(!VOTES.has(c))VOTES.set(c,fetch(`votes/${c}.json`).then(r=>r.ok?r.json():null).catch(()=>null).then(v=>{VOTES.set(c,v);if(current&&congressOf(DATE)===c)select(current,{fly:false});return v}));const v=VOTES.get(c);return v instanceof Promise?undefined:v}
+let linkMode='votes';
+function snapshot(iso){
+  const members=[];
+  for(const p of DATA.people){const t=p.t.find(t=>at(iso,t[1],t[2]));if(!t)continue;
+    members.push({...p,ch:t[0]==='s'?'senate':'house',s:t[3],d:t[4],p:t[5],rk:t[6]==='s'?'senior':t[6]==='j'?'junior':'',term:[t[1],t[2]],partial:!!t[7],
+      since:p.since[t[0]],live:iso>=CUR_START})}
+  const pres=DATA.presidency.filter(x=>at(iso,x.start,x.end));
+  const court=DATA.court.filter(j=>at(iso,j.start,j.end)).sort((a,b)=>(a.t===b.t?0:a.t==='Chief Justice'?-1:1)||a.start.localeCompare(b.start));
+  return {members,pres,court,cabinet:iso>=DATA.cabinet_asof?DATA.cabinet:null,committeesLive:iso>=CUR_START};
+}
+
+// ---------- scene (built once) ----------
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e1420);
+scene.fog=new THREE.FogExp2(0x0e1420,0.0004);
+const camera=new THREE.PerspectiveCamera(50,1,0.5,8000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.maxDistance=5000;
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x1b2235,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(300,600,200);scene.add(sun);
+const sphere=new THREE.SphereGeometry(1,24,16), octa=new THREE.OctahedronGeometry(1.25,0);
+const halo=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x35c2b0,transparent:true,opacity:.28,depthWrite:false}));
+halo.visible=false;scene.add(halo);
+const links=new THREE.Group();scene.add(links);
+let world=new THREE.Group();scene.add(world);
+
+// ---------- tree for a date ----------
+let nodes=new Map(),people=new Map(),pickables=[],root,SNAP;
+function N(id,label,kind,parent,ref,extra){const n={id,label,kind,parent,children:[],ref,size:{root:5,branch:4,body:3.2,group:2.2,state:1.6,committee:1.5,person:1,exec:1.3,justice:1.3}[kind],...extra};nodes.set(id,n);if(parent)parent.children.push(n);return n}
+const branchOf=n=>{while(n.parent&&n.parent!==root)n=n.parent;return n.id};
+const nameOf=n=>n.kind==='person'?n.ref.n:n.label;
+
+function measure(n){
+  if(!n.children.length){n.R=0;return n.fp=n.size*1.7}
+  const f=n.children.map(measure),k=f.length,mx=Math.max(...f),tot=f.reduce((a,b)=>a+b,0);
+  let R=k>1?tot*2*1.1/(2*Math.PI):0;
+  for(let it=0;it<60&&k>1;it++){let ok=true;
+    for(let i=0;i<k;i++){const j=(i+1)%k,d=(f[i]+f[j])/tot*Math.PI;if(2*R*Math.sin(Math.min(d,Math.PI)/2)<(f[i]+f[j])*1.06){ok=false;break}}
+    if(ok)break;R*=1.06}
+  n.R=R;return n.fp=Math.max(n.size*1.7,R+mx);
+}
+function place(n,x,y,z,a0){
+  n.pos=new THREE.Vector3(x,y,z);if(!n.children.length)return;
+  const tot=n.children.reduce((a,c)=>a+c.fp,0),dy=10+n.R*0.42;let a=a0;
+  for(const c of n.children){const sh=c.fp/tot*Math.PI*2,ang=a+sh/2;a+=sh;place(c,x+Math.cos(ang)*n.R,y-dy,z+Math.sin(ang)*n.R,ang+Math.PI)}
+}
+
+function build(iso){
+  SNAP=snapshot(iso);
+  scene.remove(world);world.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry&&o.geometry!==sphere&&o.geometry!==octa)o.geometry.dispose()});
+  world=new THREE.Group();scene.add(world);
+  nodes=new Map();people=new Map(SNAP.members.map(m=>[m.id,m]));pickables=[];
+  root=N('gov','United States Government','root');
+  const leg=N('legislative','Legislative branch','branch',root,null,{sub:'Congress'});
+  const exe=N('executive','Executive branch','branch',root,null,{sub:'President and Cabinet'});
+  const jud=N('judicial','Judicial branch','branch',root,null,{sub:'Supreme Court'});
+  for(const ch of ['senate','house']){
+    const body=N(ch,ch==='senate'?'Senate':'House of Representatives','body',leg);
+    const byState={};for(const p of SNAP.members.filter(p=>p.ch===ch))(byState[p.s]??=[]).push(p);
+    for(const st of Object.keys(byState).sort((a,b)=>(STATES[a]||a).localeCompare(STATES[b]||b))){
+      const sn=N(ch+'-'+st,STATES[st]||st,'state',body,{st,ch});
+      byState[st].sort((a,b)=>ch==='senate'?(a.rk==='senior'?-1:1):(a.d??0)-(b.d??0)).forEach(p=>N(p.id,p.n,'person',sn,p));
+    }
+    if(SNAP.committeesLive){const cg=N(ch+'-committees',ch==='senate'?'Senate committees':'House committees','group',body);
+      DATA.committees.filter(c=>c.ch===ch).forEach(c=>N('c-'+c.id,c.n,'committee',cg,c))}
+  }
+  if(SNAP.committeesLive){const jg=N('joint-committees','Joint committees','group',leg);DATA.committees.filter(c=>c.ch==='joint').forEach(c=>N('c-'+c.id,c.n,'committee',jg,c))}
+  const wh=N('white-house','President and Vice President','group',exe);
+  SNAP.pres.forEach(x=>N('x-'+x.role[0]+x.start,x.n,'exec',wh,{...x,t:x.role,kind:'pres'}));
+  if(SNAP.cabinet){const g={dept:N('departments','Executive departments','group',exe),lvl:N('cabinet-level','Cabinet-level offices','group',exe)};SNAP.cabinet.forEach(e=>N('x-'+e.id,e.n,'exec',g[e.g],e))}
+  else N('cabinet-missing','Cabinet','group',exe,null,{sub:'History not loaded yet'});
+  const sc=N('scotus','Supreme Court','body',jud);SNAP.court.forEach(j=>N('j-'+j.id,j.n,'justice',sc,j));
+  measure(root);place(root,0,0,0,-Math.PI/2);
+
+  for(const n of nodes.values()){
+    if(n.kind==='person')continue;
+    let col=KIND_COLOR[n.kind];if(n.kind==='branch')col=BRANCH_COLOR[n.id];if(n.kind==='exec'&&n.ref.p)col=PC[n.ref.p];
+    const m=new THREE.Mesh(n.kind==='committee'?octa:sphere,new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.1,emissive:col,emissiveIntensity:n.kind==='root'||n.kind==='branch'?.35:.12}));
+    m.position.copy(n.pos);m.scale.setScalar(n.size);m.userData.node=n;world.add(m);pickables.push(m);
+  }
+  const plist=[...nodes.values()].filter(n=>n.kind==='person');
+  if(plist.length){const inst=new THREE.InstancedMesh(sphere,new THREE.MeshStandardMaterial({roughness:.4,metalness:.05}),plist.length);
+    const M4=new THREE.Matrix4(),C=new THREE.Color(),q=new THREE.Quaternion();
+    plist.forEach((n,i)=>{const s=n.ref.live&&n.ref.role?1.6:n.ref.partial?.7:1;n.size=s;M4.compose(n.pos,q,new THREE.Vector3(s,s,s));inst.setMatrixAt(i,M4);inst.setColorAt(i,C.setHex(PC[n.ref.p]))});
+    inst.userData.list=plist;world.add(inst);pickables.push(inst)}
+  {const pos=[],col=[];
+   for(const n of nodes.values())if(n.parent){pos.push(...n.parent.pos.toArray(),...n.pos.toArray());const c=new THREE.Color(BRANCH_COLOR[branchOf(n)]).multiplyScalar(.55);col.push(c.r,c.g,c.b,c.r,c.g,c.b)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+   world.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.55})))}
+  for(const id of ['senate','house','legislative','executive','judicial']){const n=nodes.get(id);const r=n.R+8;
+    const d=new THREE.Mesh(new THREE.RingGeometry(r*.98,r,96),new THREE.MeshBasicMaterial({color:BRANCH_COLOR[branchOf(n)]??BRANCH_COLOR[id],transparent:true,opacity:.18,side:THREE.DoubleSide}));
+    d.rotation.x=-Math.PI/2;d.position.set(n.pos.x,n.pos.y-(10+n.R*.42),n.pos.z);world.add(d)}
+  buildIndex();
+}
+
+// ---------- labels ----------
+const labWrap=$('labels');const shown=new Map();
+function setLabels(list){
+  for(const [id,el] of shown){el.remove();shown.delete(id)}
+  for(const x of list){if(shown.has(x.n.id))continue;const el=document.createElement('div');el.className='lab'+(x.cls?' '+x.cls:'');el.textContent=x.text??x.n.label;el.onclick=()=>select(x.n);labWrap.appendChild(el);shown.set(x.n.id,el)}
+}
+const v3=new THREE.Vector3();
+function drawLabels(){
+  const w=innerWidth,h=innerHeight,placed=[];
+  for(const [id,el] of shown){const n=nodes.get(id);if(!n){el.style.display='none';continue}v3.copy(n.pos).project(camera);
+    if(v3.z>1||v3.z<-1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1){el.style.display='none';continue}
+    const x=(v3.x*.5+.5)*w,y=(-v3.y*.5+.5)*h,lw=(el._w??=el.offsetWidth||80)/2+4;
+    if(!el.classList.contains('hl')&&placed.some(r=>Math.abs(r[0]-x)<r[2]+lw&&Math.abs(r[1]-y)<22)){el.style.display='none';continue}
+    placed.push([x,y,lw]);el.style.display='';el.style.transform=`translate(${x}px,${y}px) translate(-50%,-150%)`}
+}
+
+// ---------- camera ----------
+let flight=null;
+function subtreeSphere(n){const b=new THREE.Box3();(function w(x){b.expandByPoint(x.pos);x.children.forEach(w)})(n);const s=new THREE.Sphere();b.getBoundingSphere(s);return s}
+function flyTo(n){
+  let center,rad;
+  if(n.children.length){const s=subtreeSphere(n);center=s.center;rad=s.radius*.92+6}else{center=n.pos.clone();rad=n.kind==='committee'?40:45}
+  rad=Math.max(rad,32);
+  const dist=rad/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*(camera.aspect<1?1/camera.aspect*.9:1);
+  const dir=camera.position.clone().sub(controls.target);dir.y=0;if(dir.lengthSq()<1)dir.set(0,0,1);dir.normalize();
+  const el=THREE.MathUtils.degToRad(n.kind==='person'?42:52);
+  const to=center.clone().add(dir.multiplyScalar(dist*Math.cos(el))).add(new THREE.Vector3(0,dist*Math.sin(el),0));
+  flight={p0:camera.position.clone(),t0:controls.target.clone(),p1:to,t1:center,s:performance.now(),d:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1100};
+}
+const P=$('panel');
+function offset(){const w=innerWidth,h=innerHeight,open=P.classList.contains('open'),narrow=w<720;
+  const pw=open&&!narrow?P.offsetWidth+16:0,ph=open&&narrow?Math.round(P.offsetHeight*.85):0;
+  if(pw||ph)camera.setViewOffset(w+pw,h+ph,pw,ph,w,h);else camera.clearViewOffset()}
+
+// ---------- selection ----------
+let current=null;
+function voteRec(p){const v=votesFor(congressOf(DATE));return v===undefined?undefined:v?.m[(p.ch==='senate'?'s:':'h:')+p.id]||null}
+function voteLinks(p){const r=voteRec(p);if(!r)return[];const out=[];
+  for(const [id,pc] of r.sim)if(people.has(id))out.push({p:people.get(id),pc});
+  for(const [id,pc] of r.x||[])if(people.has(id)&&!out.some(o=>o.p.id===id))out.push({p:people.get(id),pc,x:1});return out}
+function connections(p){
+  if(!p.live)return[];const count=new Map();
+  for(const [cid] of p.c){const c=committees.get(cid);if(!c)continue;for(const m of c.m)if(m!==p.id&&people.has(m))count.set(m,(count.get(m)||0)+1)}
+  return [...count].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([id,k])=>({p:people.get(id),k}));
+}
+function curve(a,b,color,op=.85){const mid=a.clone().add(b).multiplyScalar(.5);mid.y+=a.distanceTo(b)*.25;
+  links.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a,mid,b).getPoints(32)),new THREE.LineBasicMaterial({color,transparent:true,opacity:op})))}
+function clearLinks(){for(const l of [...links.children]){l.geometry.dispose();l.material.dispose();links.remove(l)}}
+
+function select(n,{fly=true}={}){
+  current=n;clearLinks();
+  const lab=[];const anc=[];let a=n;while(a){anc.unshift(a);a=a.parent}
+  lab.push({n,cls:'hl big'});anc.slice(0,-1).forEach(x=>lab.push({n:x,cls:'dim'}));
+  n.children.forEach(c=>lab.push({n:c,text:c.kind==='person'?c.ref.n+(c.ref.ch==='house'?` · ${c.ref.s}-${c.ref.d||'AL'}`:''):c.label,cls:c.children.length?'big':''}));
+  halo.visible=true;halo.position.copy(n.pos);halo.scale.setScalar(n.size*2.1);
+  if(n.kind==='person'){const p=n.ref;
+    if(linkMode==='votes')for(const {p:q,pc} of voteLinks(p)){const qn=nodes.get(q.id);curve(n.pos,qn.pos,PC[q.p],Math.max(.2,(pc-.3)*1.2));lab.push({n:qn,text:`${q.n} · ${Math.round(pc*100)}%`,cls:'dim'})}
+    else{for(const [cid] of p.live?p.c:[]){const cn=nodes.get('c-'+cid);if(cn){curve(n.pos,cn.pos,0x35c2b0);lab.push({n:cn,cls:'dim'})}}
+      for(const {p:q,k} of connections(p)){const qn=nodes.get(q.id);curve(n.pos,qn.pos,PC[q.p],.25+.2*k);lab.push({n:qn,text:q.n,cls:'dim'})}}}
+  if(n.kind==='committee')for(const m of n.ref.m){const qn=nodes.get(m);if(qn)curve(n.pos,qn.pos,PC[qn.ref.p],.35)}
+  if(n.kind==='exec')for(const cid of n.ref.ov||[]){const cn=nodes.get('c-'+cid);if(cn){curve(n.pos,cn.pos,0xe9c46a);lab.push({n:cn,cls:'dim'})}}
+  if(n.kind==='justice'){const cn=nodes.get('c-SSJU');if(cn)curve(n.pos,cn.pos,0xc7cfe0)}
+  setLabels(lab);crumbs(anc);panel(n);offset();
+  if(fly)flyTo(n);
+  try{history.replaceState(null,'',n===root?location.pathname+location.search:'#'+n.id)}catch(e){}
+}
+function crumbs(anc){$('crumbs').innerHTML=anc.map(x=>`<button data-id="${esc(x.id)}">${esc(x===root?'U.S. Government':nameOf(x))}</button>`).join('')}
+$('crumbs').onclick=e=>{const b=e.target.closest('button');if(b)select(nodes.get(b.dataset.id))};
+
+// ---------- panel ----------
+$('close').onclick=()=>{P.classList.remove('open');offset()};
+const row=(id,title,meta,frac)=>`<li><button class="row" data-id="${esc(id)}"><span><b>${esc(title)}</b>${frac!=null?`<div class="bar" style="width:${Math.round(frac*100)}%"></div>`:''}</span><small>${esc(meta??'')}</small></button></li>`;
+const link=(href,title,note)=>href?`<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(title)}</b><small>${esc(note)}</small></a>`:'';
+const chip=(t,c)=>`<span class="chip${c?' p':''}"${c?` style="background:#${c.toString(16).padStart(6,'0')}"`:''}>${esc(t)}</span>`;
+const tally=ms=>{const t={D:0,R:0,I:0};ms.forEach(q=>t[q.p]++);return `${chip(`${ms.length} members`)}${chip(`${t.R} R`,PC.R)}${chip(`${t.D} D`,PC.D)}${t.I?chip(`${t.I} I`,PC.I):''}`};
+const pct=x=>x==null?'—':`${Math.round(x*100)}%`;
+function scale(r,ch){
+  const x=v=>((v+1)/2*100).toFixed(1);
+  return `<div class="scale"><div class="sbar"></div>${ch.dmed!=null?`<i class="med" style="left:${x(ch.dmed)}%;background:var(--D)" title="Democratic median"></i>`:''}${ch.rmed!=null?`<i class="med" style="left:${x(ch.rmed)}%;background:var(--R)" title="Republican median"></i>`:''}${r.d1!=null?`<b class="me" style="left:${x(r.d1)}%"></b>`:''}</div><div class="slab"><span>More liberal</span><span>${r.d1!=null?esc(r.d1.toFixed(2)):''}</span><span>More conservative</span></div>`;
+}
+function voteSection(p){
+  const c=congressOf(DATE),v=votesFor(c);
+  const head=`<h3>Voting record · ${ord(c)} Congress</h3>`;
+  if(v===undefined)return head+`<p class="note" style="margin-top:0">Loading roll calls…</p>`;
+  const r=v&&v.m[(p.ch==='senate'?'s:':'h:')+p.id],ch=v?.chambers[p.ch==='senate'?'s':'h'];
+  if(!r)return head+`<p class="note" style="margin-top:0">No roll-call record for this member in this Congress yet.</p>`;
+  let h=head+`<div class="stats"><div><b>${r.nv.toLocaleString()}</b><span>votes cast of ${ch.votes.toLocaleString()}</span></div><div><b>${pct(r.miss)}</b><span>roll calls missed</span></div><div><b>${pct(r.unity)}</b><span>${r.unity!=null?'with own party on party-line votes':'party-line votes (n/a for independents)'}</span></div></div>`;
+  h+=`<p class="note" style="margin:10px 0 2px">Ideology score (DW-NOMINATE, Voteview) with each party's median in this chamber:</p>${scale(r,ch)}`;
+  h+=`<div class="seg" role="group" aria-label="Connection lines"><span>Lines in the 3D view:</span><button data-mode="votes" aria-pressed="${linkMode==='votes'}">Voting alike</button><button data-mode="committees" aria-pressed="${linkMode==='committees'}"${p.live?'':' disabled'}>Shared committees</button></div>`;
+  const nm=id=>people.get(id)||everyone.get(id);
+  const L=(arr)=>arr.map(([id,pc])=>{const q=nm(id);if(!q)return'';const cur=people.get(id);return row(id,q.n,`${cur?cur.p+'-'+cur.s+' · ':''}${Math.round(pc*100)}% same vote`,Math.max(.03,(pc-.5)*2))}).join('');
+  h+=`<h3>Votes most like</h3><ul>${L(r.sim)}</ul>`;
+  if(r.x?.length)h+=`<h3>Most alike across the aisle</h3><ul>${L(r.x)}</ul>`;
+  if(r.br?.length)h+=`<h3>Notable breaks with their party</h3><p class="note" style="margin-top:0">Votes where at least 90% of their party went the other way. Descriptions are the official record; amendment purposes are written by their sponsors.</p><ul>${r.br.map(([id,d,label,how,pv])=>`<li><a class="brk" href="https://voteview.com/rollcall/${esc(id)}" target="_blank" rel="noopener"><span><b>Voted ${esc(how)}</b> · ${esc(fmt(d))}</span><span>${esc(label)}</span><small>${Math.round(pv*100)}% of their party voted the other way · Voteview</small></a></li>`).join('')}</ul>`;
+  return h;
+}
+function strip(ms,chKey){
+  const c=congressOf(DATE),v=votesFor(c);if(!v)return'';const k=chKey==='senate'?'s':'h';
+  const pts=ms.map(m=>({m,r:v.m[k+':'+m.id]})).filter(o=>o.r&&o.r.d1!=null);if(pts.length<2)return'';
+  const ch=v.chambers[k];let i=0;
+  const dots=pts.map(({m,r})=>`<circle cx="${((r.d1+1)/2*100).toFixed(2)}%" cy="${18+((i++*37)%44)}" r="3.4" fill="var(--${m.p})" fill-opacity=".8"><title>${esc(m.n)} ${r.d1.toFixed(2)}</title></circle>`).join('');
+  return `<h3>Ideology spread · ${ord(c)} Congress</h3><svg class="strip" width="100%" height="78" role="img" aria-label="Members by DW-NOMINATE score">${dots}${ch.dmed!=null?`<line x1="${((ch.dmed+1)/2*100).toFixed(2)}%" x2="${((ch.dmed+1)/2*100).toFixed(2)}%" y1="8" y2="70" stroke="var(--D)" stroke-width="2"/>`:''}${ch.rmed!=null?`<line x1="${((ch.rmed+1)/2*100).toFixed(2)}%" x2="${((ch.rmed+1)/2*100).toFixed(2)}%" y1="8" y2="70" stroke="var(--R)" stroke-width="2"/>`:''}</svg><div class="slab"><span>More liberal</span><span>Lines: party medians</span><span>More conservative</span></div><p class="note" style="margin-top:4px">DW-NOMINATE first dimension from Voteview (UCLA), a third-party score built from every roll call.</p>`;
+}
+// ---------- news (served by /api/news on the hosted site) ----------
+const NEWS=new Map();let newsSeq=0;
+const searchName=n=>{const t=n.replace(/,?\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/).filter(w=>!/^[A-Z]\.$/.test(w));return t.length>1?t[0]+' '+t[t.length-1]:n};
+function newsSection(fullName){
+  const name=searchName(fullName),key=name+'|'+DATE,id='news'+(++newsSeq);
+  const head=`<h3>In the news · ${esc(fmt(DATE))}</h3>`;
+  if(DATE<'2017-01-01')return head+`<p class="note" style="margin-top:0">Free news search starts in 2017. An archive for earlier years is coming.</p>`;
+  setTimeout(()=>fillNews(id,key,name),0);
+  return head+`<div id="${id}"><p class="note" style="margin-top:0">Searching coverage of ${esc(name)} two weeks either side of this date…</p></div>`;
+}
+async function fillNews(id,key,name){
+  if(!NEWS.has(key))NEWS.set(key,fetch(`/api/news?${new URLSearchParams({name,date:DATE})}`).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error(j?.error||'unavailable');return j}).catch(e=>({error:e.message})));
+  const j=await NEWS.get(key);if(j.error)NEWS.delete(key);
+  const el=document.getElementById(id);if(!el)return;
+  if(j.error){el.innerHTML=`<p class="note" style="margin-top:0">${location.hostname.endsWith('claude.ai')||location.hostname.endsWith('claudeusercontent.com')?'Live news loads on the hosted site.':esc(j.error)}</p>`;return}
+  if(!j.articles.length){el.innerHTML=`<p class="note" style="margin-top:0">No English-language coverage found between ${esc(fmt(j.window[0]))} and ${esc(fmt(j.window[1]))}.</p>`;return}
+  const when=s=>s?fmt(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`):'';
+  el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(when(a.seen))}</small></a></li>`).join('')}</ul><p class="note">Articles mentioning “${esc(name)}” from ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, via GDELT. Results match the name only, so the same name can pull in unrelated people.</p>`;
+}
+function panel(n){
+  let top='',body='';
+  if(n.kind==='person'){
+    const p=n.ref,where=p.ch==='senate'?`${p.rk?p.rk[0].toUpperCase()+p.rk.slice(1)+' senator':'Senator'}, ${STATES[p.s]||p.s}`:`Representative, ${STATES[p.s]||p.s}${p.d?` district ${p.d}`:' (at large)'}`;
+    const endY=p.term[1].slice(0,4);
+    top=`<div class="kicker">${esc(where)}</div><h2>${esc(p.n)}</h2><div class="chips">${chip(PARTY[p.p],PC[p.p])}${p.live&&p.role?chip(p.role):''}${chip(`In ${p.ch==='senate'?'Senate':'House'} since ${p.since}`)}${chip(`This term ${p.term[0].slice(0,4)}–${endY}`)}</div>`;
+    if(p.partial)body+=`<p class="note">Served only part of this ${ord(congressOf(DATE))} Congress (a mid-term change). The source doesn't record the exact switch date, so this seat shows two people.</p>`;
+    body+=`<h3>What they do</h3><p>${p.live&&p.role?esc(p.role)+'. ':''}${p.ch==='senate'?'Votes on all legislation, confirms presidential nominees and ratifies treaties.':'Votes on all legislation; the House originates spending and tax bills.'}</p>`;
+    body+=voteSection(p);
+    body+=newsSection(p.n);
+    if(p.live){
+      body+=`<h3>Committees (${p.c.length})</h3><ul>${p.c.map(([cid,t])=>{const c=committees.get(cid);return c?row('c-'+cid,c.n,t||'Member'):''}).join('')||'<li><p>No committee assignments listed.</p></li>'}</ul>`;
+      const con=connections(p),mx=con[0]?.k||1;
+      body+=`<h3>Committee connections</h3><p class="note" style="margin-top:0">Colleagues who sit on the most of the same committees.</p><ul>${con.map(({p:q,k})=>row(q.id,q.n,`${q.p} · ${q.s} · ${k} shared`,k/mx)).join('')}</ul>`;
+    } else body+=`<h3>Committees</h3><p class="note" style="margin-top:0">Committee assignments are loaded for the ${ord(CUR_CONGRESS)} Congress only so far.</p>`;
+    const del=SNAP.members.filter(q=>q.s===p.s&&q.id!==p.id&&q.ch==='senate');
+    if(del.length)body+=`<h3>${esc(STATES[p.s]||p.s)} senators on ${esc(fmt(DATE))}</h3><ul>${del.map(q=>row(q.id,q.n,PARTY[q.p])).join('')}</ul>`;
+    const hist=everyone.get(p.id).t;
+    body+=`<h3>Career since 1973</h3><ul>${hist.map(t=>`<li><button class="row" data-jump="${esc(t[1])}"><span><b>${t[0]==='s'?'Senate':'House'} · ${esc(t[3])}${t[0]==='h'&&t[4]!=null?'-'+(t[4]||'AL'):''}</b></span><small>${esc(t[1].slice(0,4))}–${esc(t[2].slice(0,4))} · ${esc(t[5])}</small></button></li>`).join('')}</ul>`;
+    body+=`<h3>Views and record</h3><div class="links">
+      ${link(p.url,'In their own words','Official site · issues & press')}
+      ${link(`https://www.congress.gov/member/${encodeURIComponent(p.n.toLowerCase().replace(/[^a-z]+/g,'-'))}/${p.id}`,'Bills sponsored & cosponsored','Congress.gov')}
+      ${p.gt?link(`https://www.govtrack.us/congress/members/${p.gt}`,'Voting record & ideology score','GovTrack (third-party)'):''}
+      ${p.icpsr?link(`https://voteview.com/person/${p.icpsr}`,'DW-NOMINATE score & every roll call','Voteview, UCLA (third-party)'):''}
+      ${p.bp?link(`https://ballotpedia.org/${encodeURIComponent(p.bp.replace(/ /g,'_'))}`,'Biography & positions summary','Ballotpedia'):''}
+    </div>`;
+  } else if(n.kind==='committee'){
+    const c=n.ref,ms=c.m.map(id=>people.get(id)).filter(Boolean);
+    top=`<div class="kicker">${c.ch==='joint'?'Joint committee':c.ch==='senate'?'Senate committee':'House committee'}</div><h2>${esc(c.n)}</h2><div class="chips">${tally(ms)}</div>`;
+    if(c.jur)body+=`<h3>Jurisdiction</h3><p>${esc(c.jur)}${c.jur.length>=400?'…':''}</p>`;
+    const tt={};for(const q of ms){const e=q.c.find(x=>x[0]===c.id);if(e&&e[1])tt[q.id]=e[1]}
+    ms.sort((a,b)=>(tt[b.id]?1:0)-(tt[a.id]?1:0));
+    body+=`<h3>Members</h3><ul>${ms.map(q=>row(q.id,q.n,`${tt[q.id]?tt[q.id]+' · ':''}${q.p}-${q.s}`)).join('')}</ul>`;
+    if(c.sub.length)body+=`<h3>Subcommittees (${c.sub.length})</h3><p>${esc(c.sub.join(' · '))}</p>`;
+    const ov=(SNAP.cabinet||[]).filter(e=>(e.ov||[]).includes(c.id));
+    if(ov.length)body+=`<h3>Oversees</h3><ul>${ov.map(e=>row('x-'+e.id,e.n,e.dept||e.t)).join('')}</ul>`;
+    body+=`<p class="note">Current assignments (${ord(CUR_CONGRESS)} Congress).</p><div class="links">${link(c.url,'Committee website',c.url?new URL(c.url).hostname:'')}</div>`;
+  } else if(n.kind==='exec'){
+    const e=n.ref;
+    if(e.kind==='pres'){
+      top=`<div class="kicker">The White House · ${esc(e.start.slice(0,4))}–${esc(e.end.slice(0,4))}</div><h2>${esc(e.n)}</h2><div class="chips">${chip(e.role)}${chip(PARTY[e.p],PC[e.p])}${e.how&&e.how!=='election'?chip(`Took office by ${e.how}`):''}</div>`;
+      body+=`<h3>What they do</h3><p>${e.role==='President'?'Head of state and government; commander in chief; signs or vetoes bills; nominates Cabinet officers, judges and ambassadors.':'First in the line of succession; President of the Senate, casting tie-breaking votes.'}</p>`;
+      const justices=SNAP.court.filter(j=>e.role==='President'&&j.by.includes(e.n.split(' ').pop())&&j.start>=e.start&&j.start<e.end);
+      if(justices.length)body+=`<h3>Appointed to the current Court</h3><ul>${justices.map(j=>row('j-'+j.id,j.n,`Joined ${j.start.slice(0,4)}`)).join('')}</ul>`;
+      if(e.bg&&everyone.has(e.bg))body+=`<h3>Earlier in Congress</h3><ul>${everyone.get(e.bg).t.map(t=>`<li><button class="row" data-jump="${esc(t[1])}"><span><b>${t[0]==='s'?'Senate':'House'} · ${esc(t[3])}</b></span><small>${esc(t[1].slice(0,4))}–${esc(t[2].slice(0,4))}</small></button></li>`).join('')}</ul>`;
+    } else {
+      top=`<div class="kicker">${esc(e.dept||'The White House')}</div><h2>${esc(e.n)}</h2><div class="chips">${chip(e.t)}</div>`;
+      body+=`<h3>What they do</h3><p>${esc(e.does)}</p>`;
+      if(e.ov?.length)body+=`<h3>Watched by Congress</h3><p class="note" style="margin-top:0">Committees with oversight of this office, with their current chairs.</p><ul>${e.ov.map(cid=>{const c=committees.get(cid);if(!c)return'';const chair=c.m.map(id=>people.get(id)).filter(Boolean).find(q=>q.c.some(x=>x[0]===cid&&/^Chair/.test(x[1]||'')));return row('c-'+cid,c.n,(c.ch==='senate'?'Senate':'House')+(chair?` · chair ${chair.ln}`:''))}).join('')}</ul>`;
+      body+=`<div class="links" style="margin-top:14px">${link('https://www.whitehouse.gov/administration/the-cabinet/','Official biography','whitehouse.gov')}</div>`;
+    }
+  } else if(n.kind==='justice'){
+    const j=n.ref;
+    top=`<div class="kicker">Supreme Court of the United States</div><h2>${esc(j.n)}</h2><div class="chips">${chip(j.t)}${chip(`${j.start.slice(0,4)}–${j.end?j.end.slice(0,4):'present'}`)}</div>`;
+    body+=`<h3>What they do</h3><p>Hears and decides cases on federal law and the Constitution; serves for life. Appointed by ${esc(j.by)}; took the oath ${esc(fmt(j.start))}.</p>`;
+    body+=`<div class="links" style="margin-top:14px">${link('https://www.supremecourt.gov/about/members_text.aspx','Official record','supremecourt.gov')}${link('https://www.oyez.org/justices','Opinions & voting patterns','Oyez')}</div>`;
+  } else {
+    const kids=n.children;
+    top=`<div class="kicker">${esc(n.sub||({state:n.ref?.ch==='senate'?'Senate delegation':'House delegation',group:'Group',body:'Chamber',root:fmt(DATE)}[n.kind]||''))}</div><h2>${esc(n===root?'United States Government':n.label)}</h2>`;
+    if(n.kind==='state'||n.kind==='body'){const ms=[];(function w(x){x.kind==='person'?ms.push(x.ref):x.children.forEach(w)})(n);if(ms.length)top+=`<div class="chips">${tally(ms)}</div>`;
+      if(n.kind==='body'||ms.length>2)body+=strip(ms,n.kind==='body'?n.id:ms[0]?.ch)}
+    if(n===root){const pr=SNAP.pres.find(x=>x.role==='President'),sen=SNAP.members.filter(m=>m.ch==='senate'),hs=SNAP.members.filter(m=>m.ch==='house');
+      const split=ms=>{const t={D:0,R:0,I:0};ms.forEach(q=>t[q.p]++);return `${t.R} R, ${t.D} D${t.I?`, ${t.I} I`:''}`};
+      body+=`<p style="margin-top:12px">${ord(congressOf(DATE))} Congress · President ${esc(pr?.n||'—')}</p><p>Senate: ${split(sen)}<br>House: ${split(hs)}<br>Supreme Court: ${SNAP.court.length} justices</p>`;
+      body+=`<p class="note">Seats change with every swearing-in, resignation and death in the record. Committees, leadership titles and the Cabinet are loaded for today only so far. Seat counts include non-voting delegates. Data built ${esc(DATA.built)}.</p>`}
+    if(n.id==='white-house'&&!SNAP.pres.some(x=>x.role==='Vice President'))body+=`<p style="margin-top:12px">The vice presidency was vacant on this date.</p>`;
+    if(n.id==='cabinet-missing')body+=`<p style="margin-top:12px">Cabinet history isn't loaded yet; the current Cabinet appears when the slider is at today.</p>`;
+    if(kids.length)body+=`<h3>${kids.length} ${n.kind==='state'?'members':'parts'}</h3><ul>${kids.map(k=>row(k.id,k.kind==='person'?k.ref.n:k.label,k.kind==='person'?((k.ref.live&&k.ref.role)||(k.ref.ch==='house'?`${k.ref.p} · District ${k.ref.d||'at large'}`:PARTY[k.ref.p])):k.children.length?`${k.children.length}`:(k.ref?.t||k.ref?.role||''))).join('')}</ul>`;
+  }
+  if(n.kind==='exec'||n.kind==='justice')body+=newsSection(n.ref.n);
+  $('ptop').innerHTML=top;$('pbody').innerHTML=body;$('pbody').scrollTop=0;
+  P.classList.toggle('open',n!==root||innerWidth>=720);
+}
+$('pbody').onclick=e=>{const t=e.target.closest('[data-mode]');if(t){linkMode=t.dataset.mode;select(current,{fly:false});return}
+  const b=e.target.closest('.row');if(!b)return;
+  if(b.dataset.jump){const id=current.kind==='person'?current.id:current.ref?.bg;setDate(b.dataset.jump>TODAY?TODAY:b.dataset.jump,{keep:id,fly:true});return}
+  if(nodes.get(b.dataset.id))select(nodes.get(b.dataset.id))};
+
+// ---------- date changes ----------
+function setDate(iso,{keep=current?.id,fly=false}={}){
+  DATE=iso<DATA.since?DATA.since:iso>TODAY?TODAY:iso;range.value=toDay(DATE);timeLabel();
+  build(DATE);votesFor(congressOf(DATE));
+  let n=nodes.get(keep);
+  if(!n&&current){let a=current.parent;while(a&&!nodes.get(a.id))a=a.parent;n=a?nodes.get(a.id):null;
+    if(!n&&current.kind==='person'&&current.ref)n=nodes.get(current.ref.ch+'-'+current.ref.s)||nodes.get(current.ref.ch)}
+  select(n||root,{fly});
+}
+function timeLabel(){const c=congressOf(DATE),pr=DATA.presidency.find(x=>x.role==='President'&&at(DATE,x.start,x.end));
+  $('tdate').textContent=DATE===TODAY?`Today, ${fmt(DATE)}`:fmt(DATE);$('tsub').textContent=`${ord(c)} Congress · President ${pr?pr.n:'—'}`}
+let pend=0;
+range.addEventListener('input',()=>{DATE=toISO(+range.value);timeLabel();clearTimeout(pend);pend=setTimeout(()=>setDate(DATE),140)});
+range.addEventListener('change',()=>{clearTimeout(pend);setDate(toISO(+range.value),{fly:true})});
+$('tprev').onclick=()=>{let c=congressOf(DATE);if(DATE===congressStart(c))c--;setDate(congressStart(c),{fly:true})};
+$('tnext').onclick=()=>setDate(congressStart(congressOf(DATE)+1),{fly:true});
+$('tnow').onclick=()=>setDate(TODAY,{fly:true});
+
+// ---------- picking ----------
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(ev){const r=renderer.domElement.getBoundingClientRect();ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const h=ray.intersectObjects(pickables,false)[0];if(!h)return null;return h.object.isInstancedMesh?h.object.userData.list[h.instanceId]:h.object.userData.node}
+let down=null,hoverLab=null,lastMove=0;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];flight=null});
+renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const n=pick(e);if(n)select(n)}down=null});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||down)return;const t=performance.now();if(t-lastMove<60)return;lastMove=t;
+  const n=pick(e);renderer.domElement.style.cursor=n?'pointer':'';
+  if(hoverLab&&(!n||hoverLab.n!==n)){hoverLab.el.remove();hoverLab=null}
+  if(n&&!shown.has(n.id)&&!hoverLab){const el=document.createElement('div');el.className='lab hl';el.textContent=n.kind==='person'?`${n.ref.n} (${n.ref.p}-${n.ref.s})`:n.label;labWrap.appendChild(el);hoverLab={n,el}}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement!==$('q')&&current?.parent)select(current.parent)});
+
+// ---------- search: anyone since 1973, jumping the slider if needed ----------
+let index=[];
+function buildIndex(){
+  index=[...nodes.values()].filter(n=>n!==root&&n.kind!=='person').map(n=>({id:n.id,name:nameOf(n),hay:(nameOf(n)+' '+(n.kind==='committee'?n.ref.full:n.kind==='exec'?(n.ref.t||'')+' '+(n.ref.dept||''):'')).toLowerCase(),meta:n.kind==='committee'?`${n.ref.ch} committee`:n.kind==='exec'?(n.ref.t||n.ref.role):n.kind==='justice'?'Supreme Court':n.kind==='state'?`${n.ref.ch==='senate'?'Senate':'House'} delegation`:n.kind}));
+  for(const p of DATA.people){const cur=people.get(p.id),t=p.t[p.t.length-1];
+    index.push({id:p.id,name:p.n,hay:(p.n+' '+t[3]+' '+(STATES[t[3]]||'')).toLowerCase(),meta:cur?`${cur.ch==='senate'?'Senator':'Rep.'} · ${cur.p}-${cur.s}`:t[2]>TODAY?`In office since ${p.t[0][1].slice(0,4)} · go there`:`Served ${p.t[0][1].slice(0,4)}–${t[2].slice(0,4)} · go there`,jump:cur?null:(t[1]>TODAY?TODAY:t[1]),pri:cur?0:1})}
+}
+const q=$('q'),hits=$('hits');
+q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();if(!s){hits.style.display='none';return}
+  const r=index.filter(x=>x.hay.includes(s)).sort((a,b)=>(a.pri||0)-(b.pri||0)||(a.hay.indexOf(s)-b.hay.indexOf(s))).slice(0,8);
+  hits.innerHTML=r.map(x=>`<button data-id="${esc(x.id)}"${x.jump?` data-jump="${esc(x.jump)}"`:''}><span>${esc(x.name)}</span><small>${esc(x.meta)}</small></button>`).join('')||'<button disabled><span>No matches</span></button>';hits.style.display='block'});
+hits.onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;hits.style.display='none';q.value='';q.blur();
+  if(b.dataset.jump)setDate(b.dataset.jump,{keep:b.dataset.id,fly:true});else select(nodes.get(b.dataset.id))};
+q.addEventListener('keydown',e=>{if(e.key==='Enter')hits.querySelector('button[data-id]')?.click();if(e.key==='Escape'){q.value='';hits.style.display='none';q.blur()}});
+addEventListener('pointerdown',e=>{if(!$('search').contains(e.target))hits.style.display='none'});
+addEventListener('claude:export',e=>e.detail.setRows('#labels',SNAP.members.map(p=>({Date:DATE,Name:p.n,Chamber:p.ch,Party:PARTY[p.p],State:p.s,District:p.d??'',Term:p.term.join(' to ')}))));
+
+// ---------- loop ----------
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;offset();camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+timeLabel();build(DATE);
+{const s=subtreeSphere(root);controls.target.copy(s.center);camera.position.copy(s.center).add(new THREE.Vector3(0,s.radius*1.6,s.radius*2.2))}
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+function tick(t){
+  if(flight){const k=Math.min(1,(t-flight.s)/flight.d),e=ease(k);camera.position.lerpVectors(flight.p0,flight.p1,e);controls.target.lerpVectors(flight.t0,flight.t1,e);if(k>=1)flight=null}
+  controls.update();if(halo.visible)halo.material.opacity=.2+.1*Math.sin(t/400);
+  renderer.render(scene,camera);drawLabels();
+  if(hoverLab){v3.copy(hoverLab.n.pos).project(camera);hoverLab.el.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-150%)`}
+  requestAnimationFrame(tick);
+}
+select(nodes.get(decodeURIComponent(location.hash.slice(1)))||root);
+addEventListener('hashchange',()=>{const n=nodes.get(location.hash.slice(1));if(n&&n!==current)select(n)});
+window.__gov={get nodes(){return nodes},select,setDate};
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

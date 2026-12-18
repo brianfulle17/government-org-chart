@@ -1,0 +1,7 @@
+{
+  "name": "government-org-chart",
+  "private": true,
+  "type": "module",
+  "description": "Interactive 3D org chart of the U.S. government with a time slider, voting records and news",
+  "engines": { "node": ">=20" }
+}
