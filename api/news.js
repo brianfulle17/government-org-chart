@@ -26,12 +26,13 @@ async function guardian(name, start, end) {
   if (!key) return { status: 'no key' };
   if (end < new Date('1999-01-01')) return { status: 'before archive' };
   const p = new URLSearchParams({ q: `"${name}"`, 'from-date': iso(start), 'to-date': iso(end),
-    'order-by': 'relevance', 'page-size': '10', 'api-key': key });
+    'order-by': 'relevance', 'page-size': '30', 'show-fields': 'trailText', 'api-key': key });
   const r = await fetch(`https://content.guardianapis.com/search?${p}`, { signal: timeout(8000) });
   if (!r.ok) return { status: `error ${r.status}` };
   const j = await r.json();
   return { status: 'ok', articles: (j.response?.results || []).map(a => ({
-    title: a.webTitle, url: a.webUrl, outlet: 'The Guardian', date: (a.webPublicationDate || '').slice(0, 10), source: 'guardian' })) };
+    title: a.webTitle, url: a.webUrl, outlet: 'The Guardian', date: (a.webPublicationDate || '').slice(0, 10),
+    summary: (a.fields?.trailText || '').replace(/<[^>]+>/g, ''), source: 'guardian' })) };
 }
 
 async function gdelt(name, start, end) {
@@ -75,6 +76,18 @@ export default async function handler(req, res) {
       articles.push(a);
     }
   });
+  // Rank by where the person appears: headline, then summary, then only in the body.
+  const last = name.split(' ').pop().toLowerCase();
+  for (const a of articles) {
+    const t = (a.title || '').toLowerCase(), sm = (a.summary || '').toLowerCase();
+    a.mention = t.includes(last) ? 'headline' : sm.includes(last) ? 'summary' : 'body';
+    delete a.summary;
+  }
+  const rank = { headline: 0, summary: 1, body: 2 };
+  articles.sort((a, b) => rank[a.mention] - rank[b.mention]);
+  let passing = 0;
+  for (let i = articles.length - 1; i >= 0; i--) if (articles[i].mention === 'body' && ++passing > 4) articles.splice(i, 1);
+  articles.sort((a, b) => rank[a.mention] - rank[b.mention]);
   // Interleave sources so one outlet doesn't fill the list, then cap.
   const bySource = names.map(n => articles.filter(a => a.source === n));
   const mixed = [];

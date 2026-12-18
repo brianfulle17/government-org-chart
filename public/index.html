@@ -401,7 +401,7 @@ async function fillNews(id,key,name){
   const ok=Object.entries(j.sources).filter(([,v])=>v==='ok').map(([k])=>SRC[k]);
   const why=Object.entries(j.sources).filter(([,v])=>v!=='ok').map(([k,v])=>`${SRC[k]}: ${v}`).join(' · ');
   if(!j.articles.length){el.innerHTML=`<p class="note" style="margin-top:0">${ok.length?`No coverage of “${esc(name)}” found from ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))} in ${esc(ok.join(', '))}.`:'No news source answered for this date.'}${why?` <br>${esc(why)}`:''}</p>`;return}
-  el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(a.date?fmt(a.date):'')}</small></a></li>`).join('')}</ul><p class="note">Articles naming “${esc(name)}”, ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, from ${esc(ok.join(', '))}. Matching is by name, so a shared name can pull in someone else.${why?`<br>Not included: ${esc(why)}`:''}</p>`;
+  el.innerHTML=`<ul>${j.articles.map(a=>`<li><a class="brk" href="${esc(a.url)}" target="_blank" rel="noopener"><span><b>${esc(a.title)}</b></span><small>${esc(a.outlet)} · ${esc(a.date?fmt(a.date):'')}${a.mention==='body'?' · mentioned in passing':''}</small></a></li>`).join('')}</ul><p class="note">Articles naming “${esc(name)}”, ${esc(fmt(j.window[0]))} to ${esc(fmt(j.window[1]))}, from ${esc(ok.join(', '))}. Matching is by name, so a shared name can pull in someone else.${why?`<br>Not included: ${esc(why)}`:''}</p>`;
 }
 function panel(n){
   let top='',body='';
