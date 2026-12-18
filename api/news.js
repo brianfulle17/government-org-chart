@@ -1,6 +1,5 @@
 // GET /api/news?name=Elizabeth%20Warren&date=2026-11-15
 // Articles mentioning a person in the four weeks around a date, merged from:
-//   - The New York Times Article Search API  (env NYT_API_KEY; archive covers 1973+)
 //   - The Guardian Open Platform Content API (env GUARDIAN_API_KEY; 1999+)
 //   - GDELT 2.0 DOC API, thousands of outlets (no key; 2017+; heavily rate limited, best effort)
 // Responses are cached at Vercel's edge, so each name/date is fetched from the sources rarely.
@@ -60,8 +59,9 @@ export default async function handler(req, res) {
   const start = new Date(mid - 14 * DAY);
   const end = new Date(Math.min(mid + 14 * DAY, Date.now()));
 
-  const names = ['nyt', 'guardian', 'gdelt'];
-  const settled = await Promise.allSettled([nyt(name, start, end), guardian(name, start, end), gdelt(name, start, end)]);
+  // The NYT closed its developer APIs to new sign-ups in Dec 2026; nyt() stays for anyone who already has a key.
+  const names = process.env.NYT_API_KEY ? ['nyt', 'guardian', 'gdelt'] : ['guardian', 'gdelt'];
+  const settled = await Promise.allSettled(names.map(n => ({ nyt, guardian, gdelt })[n](name, start, end)));
   const sources = {};
   const seen = new Set();
   const articles = [];

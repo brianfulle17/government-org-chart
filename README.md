@@ -17,7 +17,7 @@ around the selected date.
 | `public/index.html` | The whole front end (Three.js from a CDN, no build step) |
 | `public/data.json` | Members since 1973, presidents, justices, committees, Cabinet |
 | `public/votes/{93..119}.json` | Per-Congress roll-call stats from Voteview |
-| `api/news.js` | Vercel function: `/api/news?name=…&date=YYYY-MM-DD`, merging NYT (1973+), Guardian (1999+) and GDELT (2017+). Needs env vars `NYT_API_KEY` and `GUARDIAN_API_KEY` |
+| `api/news.js` | Vercel function: `/api/news?name=…&date=YYYY-MM-DD`, merging the Guardian (1999+) and GDELT (2017+). Needs env var `GUARDIAN_API_KEY` |
 | `scripts/build_data.py` | Rebuilds `data.json` from unitedstates/congress-legislators |
 | `scripts/build_votes.py` | Rebuilds vote files from Voteview CSVs |
 | `scripts/roster.json` | Hand-kept: current Cabinet, leadership titles, Supreme Court history |
@@ -40,4 +40,4 @@ around the selected date.
 - Members, presidents, committees: [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators)
 - Roll calls and DW-NOMINATE: [Voteview](https://voteview.com/data) (Lewis, Poole, Rosenthal et al., UCLA)
 - Cabinet: whitehouse.gov · Justices: supremecourt.gov
-- News: NYT Article Search API, Guardian Open Platform, [GDELT 2.0 DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+- News: Guardian Open Platform, [GDELT 2.0 DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
