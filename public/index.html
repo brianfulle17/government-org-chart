@@ -235,7 +235,7 @@ scene.fog=new THREE.FogExp2(0x0e1420,0.0004);
 const camera=new THREE.PerspectiveCamera(50,1,0.5,8000);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=0.08;controls.maxDistance=5000;controls.minDistance=8;
-controls.maxPolarAngle=Math.PI*0.47;controls.minPolarAngle=0.02;controls.rotateSpeed=0.55;controls.zoomToCursor=true;controls.screenSpacePanning=false;
+controls.maxPolarAngle=Math.PI*0.47;controls.minPolarAngle=0.02;controls.rotateSpeed=0.55;controls.enableZoom=false;controls.screenSpacePanning=false;
 scene.add(new THREE.HemisphereLight(0xdfe8ff,0x1b2235,1.1));
 const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(300,600,200);scene.add(sun);
 const sphere=new THREE.SphereGeometry(1,24,16), octa=new THREE.OctahedronGeometry(1.25,0);
@@ -355,7 +355,7 @@ function flyCam(to,target,d=1000){flight={p0:camera.position.clone(),t0:controls
 function orbitBy(deg){const off=camera.position.clone().sub(controls.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),THREE.MathUtils.degToRad(deg));flyCam(controls.target.clone().add(off),controls.target,500)}
 function tiltBy(deg){const off=camera.position.clone().sub(controls.target),sph=new THREE.Spherical().setFromVector3(off);sph.phi=THREE.MathUtils.clamp(sph.phi-THREE.MathUtils.degToRad(deg),0.03,Math.PI*.47);flyCam(controls.target.clone().add(new THREE.Vector3().setFromSpherical(sph)),controls.target,450)}
 function topView(){const d=camera.position.distanceTo(controls.target);flyCam(controls.target.clone().add(new THREE.Vector3(0,d,d*.03)),controls.target,700)}
-function zoomBy(f){const off=camera.position.clone().sub(controls.target).multiplyScalar(f);flyCam(controls.target.clone().add(off),controls.target,350)}
+function zoomBy(f){const off=camera.position.clone().sub(controls.target).multiplyScalar(f);flyCam(controls.target.clone().add(off),controls.target,300)}
 
 // Fade everything outside the selected branch so it's clear where you are.
 function focusSet(n){const keep=new Set();let a=n;while(a){keep.add(a.id);a=a.parent}
@@ -620,6 +620,42 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(ev){const r=renderer.domElement.getBoundingClientRect();ndc.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
   const h=ray.intersectObjects(pickables,false)[0];if(!h)return null;return h.object.isInstancedMesh?h.object.userData.list[h.instanceId]:h.object.userData.node}
 let down=null,hoverLab=null,lastMove=0;
+// ---------- zoom: tuned for trackpads (pinch + two-finger scroll) and mouse wheels ----------
+// Zooms toward the point under the pointer, so whatever you aim at stays under your finger.
+const zPlane=new THREE.Plane(),zHit=new THREE.Vector3(),zDir=new THREE.Vector3();
+function zoomAt(clientX,clientY,factor){
+  flight=null;
+  const off=camera.position.clone().sub(controls.target),dist=off.length();
+  const next=THREE.MathUtils.clamp(dist*factor,controls.minDistance,controls.maxDistance),ratio=next/dist;
+  if(Math.abs(ratio-1)<1e-4)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  camera.getWorldDirection(zDir);zPlane.setFromNormalAndCoplanarPoint(zDir,controls.target);
+  if(ray.ray.intersectPlane(zPlane,zHit)){
+    controls.target.sub(zHit).multiplyScalar(ratio).add(zHit);
+    camera.position.sub(zHit).multiplyScalar(ratio).add(zHit);
+  }else camera.position.copy(controls.target).add(off.multiplyScalar(ratio));
+}
+renderer.domElement.addEventListener('wheel',e=>{
+  e.preventDefault();
+  let d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+  // Pinch arrives as ctrl+wheel with small deltas; two-finger scroll and wheels use larger ones.
+  const k=e.ctrlKey?0.012:0.0028;
+  d=THREE.MathUtils.clamp(d,-150,150);
+  zoomAt(e.clientX,e.clientY,Math.exp(d*k));
+},{passive:false});
+// Safari reports trackpad pinch as gesture events instead of ctrl+wheel.
+let gScale=1;
+renderer.domElement.addEventListener('gesturestart',e=>{e.preventDefault();gScale=e.scale||1});
+renderer.domElement.addEventListener('gesturechange',e=>{e.preventDefault();const s=e.scale||1;zoomAt(e.clientX??innerWidth/2,e.clientY??innerHeight/2,Math.pow(gScale/s,1.6));gScale=s});
+renderer.domElement.addEventListener('gestureend',e=>e.preventDefault());
+// Touchscreens: two-finger pinch.
+let tDist=0;
+renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)tDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length!==2||!tDist)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  zoomAt((e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2,tDist/d);tDist=d},{passive:true});
+renderer.domElement.addEventListener('touchend',()=>tDist=0,{passive:true});
+
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];flight=null});
 renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const n=pick(e);if(n&&n!==current)select(n);else{const L=pickLink(e);if(L)select(L.to);else if(n)select(n)}}down=null});
 renderer.domElement.addEventListener('pointerleave',()=>hotOff());
@@ -700,7 +736,7 @@ function tick(t){
 }
 select(nodes.get(decodeURIComponent(location.hash.slice(1)))||root);
 addEventListener('hashchange',()=>{const n=nodes.get(location.hash.slice(1));if(n&&n!==current)select(n)});
-window.__gov={get nodes(){return nodes},select,setDate,links:()=>LINKS,camera};
+window.__gov={dist:()=>camera.position.distanceTo(controls.target),get nodes(){return nodes},select,setDate,links:()=>LINKS,camera};
 requestAnimationFrame(tick);
 }
 </script>
