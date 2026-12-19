@@ -23,6 +23,7 @@ around the selected date.
 | `scripts/build_votes.py` | Rebuilds vote files from Voteview CSVs |
 | `public/exec.json` | Executive branch agencies (Federal Register), rebuilt by `scripts/build_exec.py` |
 | `api/officials.js` | Vercel function: Senate-confirmed officials of the current Congress (Congress.gov), attached to agencies on the page |
+| `public/manual.json` | Offices and posts from the U.S. Government Manual (GovInfo bulk data), rebuilt by `scripts/build_manual.py`. Names there are as listed and often out of date |
 | `scripts/roster.json` | Hand-kept: current Cabinet, leadership titles, Supreme Court history |
 | `scripts/refresh.sh` | Runs both builds; the GitHub Action runs it every Monday |
 
